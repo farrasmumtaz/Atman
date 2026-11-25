@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+!.env.example
+.taste-skill/
+dogfood-output/
+demo/
+debug.log
+*.blend1
+__pycache__/
+*.pyc
+.vercel/
