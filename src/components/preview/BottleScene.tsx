@@ -17,6 +17,7 @@ type Props = {
   mobile: boolean;
   reduced: boolean;
   active: boolean;
+  loadNotes: boolean;
   onReady: () => void;
   onFailure: () => void;
 };
@@ -49,7 +50,7 @@ function Monitor({ onReady, onFailure, reduced }: Pick<Props, 'onReady' | 'onFai
   return null;
 }
 
-function HeroDetails({ motion, mobile, reduced }: Pick<Props, 'motion' | 'mobile' | 'reduced'>) {
+function HeroDetails({ motion, mobile }: Pick<Props, 'motion' | 'mobile'>) {
   const word = useRef<Group>(null);
   const shadow = useRef<Group>(null);
 
@@ -91,8 +92,8 @@ function HeroDetails({ motion, mobile, reduced }: Pick<Props, 'motion' | 'mobile
           scale={6.5}
           blur={2.4}
           far={3.6}
-          resolution={mobile ? 128 : 256}
-          frames={reduced ? 1 : Infinity}
+          resolution={mobile ? 64 : 128}
+          frames={1}
         />
       </group>
     </>
@@ -140,12 +141,12 @@ function NotesLight({ motion, reduced }: Pick<Props, 'motion' | 'reduced'>) {
   return <directionalLight ref={light} position={[1.4, 2.2, 4.2]} intensity={0} />;
 }
 
-export default function BottleScene({ motion, mobile, reduced, active, onReady, onFailure }: Props) {
+export default function BottleScene({ motion, mobile, reduced, active, loadNotes, onReady, onFailure }: Props) {
   return (
     <Canvas
       className="preview-canvas"
       aria-hidden="true"
-      dpr={mobile ? [1, 1.5] : [1, 2]}
+      dpr={mobile ? 1 : [1, 1.5]}
       camera={{ position: [0, 0.35, mobile ? 12.2 : 10.8], fov: 32, near: 0.1, far: 50 }}
       frameloop={!active ? 'never' : reduced ? 'demand' : 'always'}
       gl={{
@@ -155,6 +156,10 @@ export default function BottleScene({ motion, mobile, reduced, active, onReady, 
         toneMapping: ACESFilmicToneMapping,
         toneMappingExposure: 0.78,
       }}
+      onCreated={(rootState) => {
+        const renderer = rootState.gl;
+        renderer.transmissionResolutionScale = mobile ? 0.4 : 0.5;
+      }}
     >
       <Suspense fallback={null}>
         <Monitor onReady={onReady} onFailure={onFailure} reduced={reduced} />
@@ -163,9 +168,9 @@ export default function BottleScene({ motion, mobile, reduced, active, onReady, 
         <directionalLight position={[-3.2, 4.5, 4.2]} intensity={0.58} color="#fff4e0" />
         <directionalLight position={[3.6, 2.4, -2.4]} intensity={0.48} color="#ffffff" />
         <NotesLight motion={motion} reduced={reduced} />
-        <HeroDetails motion={motion} mobile={mobile} reduced={reduced} />
-        <Bottle motion={motion} mobile={mobile} reduced={reduced} />
-        <HeroNotes motion={motion} mobile={mobile} reduced={reduced} />
+        <HeroDetails motion={motion} mobile={mobile} />
+        <Bottle motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadNotes} />
+        {loadNotes && <HeroNotes motion={motion} mobile={mobile} reduced={reduced} />}
       </Suspense>
     </Canvas>
   );

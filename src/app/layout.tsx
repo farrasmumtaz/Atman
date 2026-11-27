@@ -12,10 +12,15 @@ const montserrat = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'ATMAN — Eksplorasi parfum', template: '%s · ATMAN' },
-  description: 'Preview konsep visual parfum ATMAN dengan studi botol 3D.',
-  robots: { index: false, follow: false },
-  openGraph: { title: 'ATMAN — Eksplorasi parfum', description: 'Preview konsep galeri parfum ATMAN. Konten produk masih dummy.', locale: 'id_ID', type: 'website' },
+  title: { default: 'ATMAN — Wangi yang tidak berisik', template: '%s · ATMAN' },
+  description: 'Parfum lokal diracik sendiri dengan komposisi citrus-woody yang bersih, hangat, dan elegan.',
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: 'ATMAN — Wangi yang tidak berisik',
+    description: 'Parfum lokal diracik sendiri dengan komposisi citrus-woody yang bersih, hangat, dan elegan.',
+    locale: 'id_ID',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

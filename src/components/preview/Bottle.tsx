@@ -46,6 +46,7 @@ type BottleProps = {
   motion: RefObject<BottleMotion>;
   mobile: boolean;
   reduced: boolean;
+  loadSplit?: boolean;
 };
 
 const BOTTLE_GLB_URL = '/models/atman-bottle.glb';
@@ -66,36 +67,36 @@ function useLabelTexture(flipY: boolean) {
   const gl = useThree(state => state.gl);
   const label = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 2048;
+    canvas.width = canvas.height = 1024;
     const texture = new CanvasTexture(canvas);
     // glTF UV v=0 maps to image top; Three.js procedural CylinderGeometry uses v=1 at top
     texture.flipY = flipY;
     texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+    texture.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
     const draw = () => {
       const context = canvas.getContext('2d');
       if (!context) return;
       context.fillStyle = '#f3ebe0';
-      context.fillRect(0, 0, 2048, 2048);
+      context.fillRect(0, 0, 1024, 1024);
       context.fillStyle = 'rgba(0, 0, 0, 0.028)';
-      for (let py = 0; py < 2048; py += 10) context.fillRect(0, py, 2048, 2);
+      for (let py = 0; py < 1024; py += 5) context.fillRect(0, py, 1024, 1);
       context.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-      context.lineWidth = 6;
-      context.strokeRect(76, 76, 1896, 1896);
+      context.lineWidth = 3;
+      context.strokeRect(38, 38, 948, 948);
       context.fillStyle = '#000000';
       context.textAlign = 'center';
       const font = getComputedStyle(document.body).fontFamily || 'Montserrat, sans-serif';
-      context.font = `500 248px ${font}`;
-      context.fillText('ATMAN', 1024, 880);
+      context.font = `500 124px ${font}`;
+      context.fillText('ATMAN', 512, 440);
       context.fillStyle = 'rgba(0, 0, 0, 0.42)';
-      context.fillRect(884, 1005, 280, 4);
+      context.fillRect(442, 502, 140, 2);
       context.fillStyle = '#000000';
-      context.font = `500 66px ${font}`;
-      context.fillText('CITRUS · WOODY', 1024, 1165);
+      context.font = `500 33px ${font}`;
+      context.fillText('CITRUS · WOODY', 512, 582);
       if (showPreviewLabel) {
         context.fillStyle = 'rgba(0, 0, 0, 0.56)';
-        context.font = `400 64px ${font}`;
-        context.fillText('Preview • Concept', 1024, 1485);
+        context.font = `400 32px ${font}`;
+        context.fillText('Preview • Concept', 512, 742);
       }
       texture.needsUpdate = true;
     };
@@ -120,28 +121,28 @@ function useLabelTexture(flipY: boolean) {
 function createSharedMaterials(mobile: boolean, labelTexture: CanvasTexture) {
   const glass = mobile
     ? new MeshPhysicalMaterial({
-        color: '#f6efe2',
-        roughness: 0.09,
-        metalness: 0.03,
-        transparent: true,
-        opacity: 0.3,
-        clearcoat: 0.38,
-        clearcoatRoughness: 0.18,
-        envMapIntensity: 0.85,
-        depthWrite: false,
-      })
+      color: '#f6efe2',
+      roughness: 0.09,
+      metalness: 0.03,
+      transparent: true,
+      opacity: 0.3,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.85,
+      depthWrite: false,
+    })
     : new MeshPhysicalMaterial({
-        color: '#f7f1e6',
-        transmission: 0.94,
-        thickness: 1.1,
-        ior: 1.48,
-        roughness: 0.085,
-        clearcoat: 0.42,
-        clearcoatRoughness: 0.18,
-        attenuationColor: new Color('#e6cca0'),
-        attenuationDistance: 2.3,
-        envMapIntensity: 0.72,
-      });
+      color: '#f7f1e6',
+      transmission: 0.94,
+      thickness: 1.1,
+      ior: 1.48,
+      roughness: 0.085,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.18,
+      attenuationColor: new Color('#e6cca0'),
+      attenuationDistance: 2.3,
+      envMapIntensity: 0.72,
+    });
 
   const liquid = new MeshPhysicalMaterial({
     color: '#ffffff',
@@ -322,26 +323,25 @@ function buildSplitBottleGeometries(mobile: boolean) {
   return { glassBase, glassMid, glassTop, liquidBase, liquidMid, liquidTop, collar, cap, upperRing, lowerRing };
 }
 
-function BottleChoreographyBody({
-  motion,
+type SplitMeshesProps = {
+  mobile: boolean;
+  topTierRef: RefObject<Group | null>;
+  midTierRef: RefObject<Group | null>;
+  baseTierRef: RefObject<Group | null>;
+  splitCapRef: RefObject<Group | null>;
+  upperRingRef: RefObject<Mesh | null>;
+  lowerRingRef: RefObject<Mesh | null>;
+};
+
+function SplitBottleMeshes({
   mobile,
-  reduced,
-  children,
-}: BottleProps & { children: ReactNode }) {
-  const groupRef = useRef<Group>(null);
-  const intactGroupRef = useRef<Group>(null);
-  const splitGroupRef = useRef<Group>(null);
-  const topTierRef = useRef<Group>(null);
-  const midTierRef = useRef<Group>(null);
-  const baseTierRef = useRef<Group>(null);
-  const splitCapRef = useRef<Group>(null);
-  const upperRingRef = useRef<Mesh>(null);
-  const lowerRingRef = useRef<Mesh>(null);
-
-  const initialized = useRef(false);
-  const time = useRef(0);
-  const compact = useThree(state => state.size.width <= 480);
-
+  topTierRef,
+  midTierRef,
+  baseTierRef,
+  splitCapRef,
+  upperRingRef,
+  lowerRingRef,
+}: SplitMeshesProps) {
   const splitLabelTexture = useLabelTexture(true);
   const splitMaterials = useMemo(() => createSharedMaterials(mobile, splitLabelTexture), [mobile, splitLabelTexture]);
   const splitGeometries = useMemo(() => buildSplitBottleGeometries(mobile), [mobile]);
@@ -359,6 +359,56 @@ function BottleChoreographyBody({
     ringMats.upper.dispose();
     ringMats.lower.dispose();
   }, [splitGeometries, splitMaterials, ringMats]);
+
+  const labelSegs = mobile ? 44 : 64;
+
+  return (
+    <>
+      <mesh ref={upperRingRef} geometry={splitGeometries.upperRing} material={ringMats.upper} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
+      <mesh ref={lowerRingRef} geometry={splitGeometries.lowerRing} material={ringMats.lower} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
+      <group ref={topTierRef}>
+        <mesh geometry={splitGeometries.glassTop} material={splitMaterials.glass} castShadow dispose={null} />
+        <mesh geometry={splitGeometries.liquidTop} material={splitMaterials.liquid} dispose={null} />
+        <mesh geometry={splitGeometries.collar} material={splitMaterials.collar} castShadow dispose={null} />
+        <group ref={splitCapRef}>
+          <mesh geometry={splitGeometries.cap} material={splitMaterials.cap} castShadow dispose={null} />
+        </group>
+      </group>
+      <group ref={midTierRef}>
+        <mesh geometry={splitGeometries.glassMid} material={splitMaterials.glass} castShadow dispose={null} />
+        <mesh geometry={splitGeometries.liquidMid} material={splitMaterials.liquid} dispose={null} />
+        <mesh position={[0, -0.2, 0]} material={splitMaterials.label} renderOrder={2}>
+          <cylinderGeometry args={[0.829, 0.829, 0.94, labelSegs, 1, true, -0.67, 1.34]} />
+        </mesh>
+      </group>
+      <group ref={baseTierRef}>
+        <mesh geometry={splitGeometries.glassBase} material={splitMaterials.glass} castShadow dispose={null} />
+        <mesh geometry={splitGeometries.liquidBase} material={splitMaterials.liquid} dispose={null} />
+      </group>
+    </>
+  );
+}
+
+function BottleChoreographyBody({
+  motion,
+  mobile,
+  reduced,
+  loadSplit = true,
+  children,
+}: BottleProps & { children: ReactNode }) {
+  const groupRef = useRef<Group>(null);
+  const intactGroupRef = useRef<Group>(null);
+  const splitGroupRef = useRef<Group>(null);
+  const topTierRef = useRef<Group>(null);
+  const midTierRef = useRef<Group>(null);
+  const baseTierRef = useRef<Group>(null);
+  const splitCapRef = useRef<Group>(null);
+  const upperRingRef = useRef<Mesh>(null);
+  const lowerRingRef = useRef<Mesh>(null);
+
+  const initialized = useRef(false);
+  const time = useRef(0);
+  const compact = useThree(state => state.size.width <= 480);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -571,41 +621,29 @@ function BottleChoreographyBody({
     initialized.current = true;
   });
 
-  const labelSegs = mobile ? 44 : 64;
-
   return (
     <group ref={groupRef} rotation={[0.02, -0.18, 0.025]}>
       <group ref={intactGroupRef}>
         {children}
       </group>
       <group ref={splitGroupRef} visible={false}>
-        <mesh ref={upperRingRef} geometry={splitGeometries.upperRing} material={ringMats.upper} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
-        <mesh ref={lowerRingRef} geometry={splitGeometries.lowerRing} material={ringMats.lower} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
-        <group ref={topTierRef}>
-          <mesh geometry={splitGeometries.glassTop} material={splitMaterials.glass} castShadow dispose={null} />
-          <mesh geometry={splitGeometries.liquidTop} material={splitMaterials.liquid} dispose={null} />
-          <mesh geometry={splitGeometries.collar} material={splitMaterials.collar} castShadow dispose={null} />
-          <group ref={splitCapRef}>
-            <mesh geometry={splitGeometries.cap} material={splitMaterials.cap} castShadow dispose={null} />
-          </group>
-        </group>
-        <group ref={midTierRef}>
-          <mesh geometry={splitGeometries.glassMid} material={splitMaterials.glass} castShadow dispose={null} />
-          <mesh geometry={splitGeometries.liquidMid} material={splitMaterials.liquid} dispose={null} />
-          <mesh position={[0, -0.2, 0]} material={splitMaterials.label} renderOrder={2}>
-            <cylinderGeometry args={[0.829, 0.829, 0.94, labelSegs, 1, true, -0.67, 1.34]} />
-          </mesh>
-        </group>
-        <group ref={baseTierRef}>
-          <mesh geometry={splitGeometries.glassBase} material={splitMaterials.glass} castShadow dispose={null} />
-          <mesh geometry={splitGeometries.liquidBase} material={splitMaterials.liquid} dispose={null} />
-        </group>
+        {loadSplit && (
+          <SplitBottleMeshes
+            mobile={mobile}
+            topTierRef={topTierRef}
+            midTierRef={midTierRef}
+            baseTierRef={baseTierRef}
+            splitCapRef={splitCapRef}
+            upperRingRef={upperRingRef}
+            lowerRingRef={lowerRingRef}
+          />
+        )}
       </group>
     </group>
   );
 }
 
-function GlbBottle({ motion, mobile, reduced }: BottleProps) {
+function GlbBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
   const labelTexture = useLabelTexture(false);
   const { scene } = useGLTF(BOTTLE_GLB_URL, DRACO_PATH, true);
 
@@ -643,7 +681,7 @@ function GlbBottle({ motion, mobile, reduced }: BottleProps) {
   }, [built]);
 
   return (
-    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced}>
+    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadSplit}>
       <group position={[0, -1.42, 0]}>
         <primitive object={built.cloned} />
       </group>
@@ -651,7 +689,7 @@ function GlbBottle({ motion, mobile, reduced }: BottleProps) {
   );
 }
 
-function ProceduralBottle({ motion, mobile, reduced }: BottleProps) {
+function ProceduralBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
   const labelTexture = useLabelTexture(true);
   const materials = useMemo(() => createSharedMaterials(mobile, labelTexture), [mobile, labelTexture]);
 
@@ -707,7 +745,7 @@ function ProceduralBottle({ motion, mobile, reduced }: BottleProps) {
   const labelSegs = mobile ? 44 : 64;
 
   return (
-    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced}>
+    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadSplit}>
       <mesh name="Glass" geometry={geometries.glassGeo} material={materials.glass} castShadow dispose={null} />
       <mesh name="Liquid" geometry={geometries.liquidGeo} material={materials.liquid} dispose={null} />
       <mesh name="Collar" geometry={geometries.collarGeo} material={materials.collar} castShadow dispose={null} />

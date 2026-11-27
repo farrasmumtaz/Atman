@@ -26,8 +26,6 @@ import type { BottleMotion } from './Bottle';
 const DRACO_PATH = '/draco/';
 const MIST_COLORS = [new Color('#c99614'), new Color('#9e4f22'), new Color('#8c4510')] as const;
 
-Object.values(noteModelsConfig.urls).forEach((url) => useGLTF.preload(url, DRACO_PATH, true));
-
 class NotesBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }

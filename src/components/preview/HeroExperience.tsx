@@ -65,9 +65,46 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
   const [active, setActive] = useState(true);
   const [ready, setReady] = useState(false);
   const [measured, setMeasured] = useState(false);
+  const [sceneMounted, setSceneMounted] = useState(false);
+  const [loadNotes, setLoadNotes] = useState(false);
+  const notesRequestedRef = useRef(false);
   const [failed, setFailed] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const onFailure = useCallback(() => setFailed(true), []);
+
+  useEffect(() => {
+    if (!measured || sceneMounted) return;
+    let cancelled = false;
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+
+    const mount = () => {
+      if (cancelled) return;
+      setSceneMounted(true);
+      cleanup();
+    };
+
+    const events = ['scroll', 'pointerdown', 'keydown', 'touchstart'] as const;
+    const cleanup = () => {
+      events.forEach((ev) => window.removeEventListener(ev, mount));
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+
+    events.forEach((ev) => window.addEventListener(ev, mount, { once: true, passive: true }));
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(mount, { timeout: 900 });
+    } else {
+      timerId = window.setTimeout(mount, 450);
+    }
+
+    return () => {
+      cancelled = true;
+      cleanup();
+    };
+  }, [measured, sceneMounted]);
 
   useEffect(() => {
     if (reduced) {
@@ -152,6 +189,12 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
       const introFade = window.innerWidth <= 480 ? 1 - 0.7 * Math.max(0, Math.min(1, introProgress * 4, (1 - introProgress) * 4)) : 1;
       element.style.opacity = String(exit * introFade);
       element.style.visibility = exit > 0 ? 'visible' : 'hidden';
+
+      if (!notesRequestedRef.current && scroll > window.innerHeight * 0.25) {
+        notesRequestedRef.current = true;
+        setSceneMounted(true);
+        setLoadNotes(true);
+      }
 
       // Clear yet luxury-minimalist background progression across Top -> Middle -> Base without per-frame setState
       const nProg = notesLightProgress(motion.current.value, motion.current.notesStart, motion.current.notesEnd);
@@ -303,9 +346,9 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
       aria-label="Tampilan 3D botol parfum ATMAN dan perjalanan tiga lapisan aroma"
     >
       {(!ready || failed) && <div className="preview-fallback">{fallback}</div>}
-      {!failed && measured && (
+      {!failed && measured && sceneMounted && (
         <SceneBoundary onFailure={onFailure}>
-          <Scene motion={motion} mobile={mobile} reduced={reduced} active={active} onReady={onReady} onFailure={onFailure} />
+          <Scene motion={motion} mobile={mobile} reduced={reduced} active={active} loadNotes={loadNotes} onReady={onReady} onFailure={onFailure} />
         </SceneBoundary>
       )}
     </div>

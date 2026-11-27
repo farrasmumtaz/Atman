@@ -26,7 +26,9 @@ function BottleFallback() {
       alt=""
       width={280}
       height={500}
+      sizes="(max-width: 767px) 220px, 280px"
       priority
+      fetchPriority="high"
       className="preview-bottle-fallback"
     />
   );
@@ -119,7 +121,14 @@ export default function Home() {
           {collectionCopy.products.map((item, index) => (
             <article className="preview-collection-card" key={item.name}>
               <div className="preview-collection-art" aria-hidden="true">
-                <Image src={item.image} alt="" width={280} height={500} />
+                <Image
+                  src={item.image}
+                  alt=""
+                  width={280}
+                  height={500}
+                  sizes="(max-width: 767px) 80vw, 28vw"
+                  loading="lazy"
+                />
               </div>
               <div className="preview-collection-meta">
                 <span>{String(index + 1).padStart(2, '0')} / 03</span>
