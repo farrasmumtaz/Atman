@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BottleArt } from './bottle-art';
+import { showPreviewLabel } from '@/lib/site-config';
 
 export function BottleScene({ name = 'ATMAN', color = '#b8965b' }: { name?: string; color?: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -158,7 +159,11 @@ export function BottleScene({ name = 'ATMAN', color = '#b8965b' }: { name?: stri
         ctx.fillStyle = '#000'; ctx.textAlign = 'center';
         ctx.font = `500 132px ${font}`; ctx.fillText(name, 512, 415);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(432, 480, 160, 3);
-        ctx.fillStyle = '#000'; ctx.font = `400 40px ${font}`; ctx.fillText('Concept fragrance', 512, 575);
+        ctx.fillStyle = '#000';
+        if (showPreviewLabel) {
+          ctx.font = `400 40px ${font}`;
+          ctx.fillText('Concept fragrance', 512, 575);
+        }
         ctx.font = `500 46px ${font}`; ctx.fillText('ATMAN', 512, 815);
         texture.needsUpdate = true;
       };

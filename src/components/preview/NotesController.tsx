@@ -1,23 +1,15 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { previewScroll } from './scroll-controller';
 
-const Notes3D = dynamic(() => import('./PreviewNotes3D').then((module) => module.PreviewNotes3D), { ssr: false });
-
 export const notesProgress = { value: 0 };
 
-export function NotesController({ children, label, markers, models }: { children: ReactNode; label: string; markers: readonly string[]; models?: readonly string[] }) {
+export function NotesController({ children, label, markers }: { children: ReactNode; label: string; markers: readonly string[] }) {
   const root = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<ScrollTrigger | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [notes3dReady, setNotes3dReady] = useState(false);
-  const [notes3dFailed, setNotes3dFailed] = useState(false);
-  const handleReady = useCallback(() => setNotes3dReady(true), []);
-  const handleFailure = useCallback(() => setNotes3dFailed(true), []);
 
   useEffect(() => {
     const container = root.current;
@@ -125,11 +117,9 @@ export function NotesController({ children, label, markers, models }: { children
       const show = (progress: number) => {
         notesProgress.value = progress;
         const active = Math.min(panels.length - 1, Math.floor(progress * panels.length));
+        pin.dataset.activePhase = String(active);
         if (current < 0) finish(active);
-        else if (active !== current) {
-          transition(current, active);
-          setActiveIndex(active);
-        }
+        else if (active !== current) transition(current, active);
         current = active;
         links.forEach((link, index) => {
           if (index === active) link.setAttribute('aria-current', 'true');
@@ -203,18 +193,11 @@ export function NotesController({ children, label, markers, models }: { children
     return () => { alive = false; window.removeEventListener('pagehide', saveScroll); document.removeEventListener('click', clearOnCollection, true); media.revert(); };
   }, [markers]);
 
-  const activeModel = models?.[activeIndex];
-
   return <div className="preview-notes-controller" ref={root}>
     {markers.map((marker, index) => <span className="preview-notes-target" id={`notes-phase-${index + 1}`} key={marker} aria-hidden="true" />)}
-    <div className="preview-notes-pin" data-notes-3d={activeModel && notes3dReady && !notes3dFailed ? 'true' : undefined}>
-      <p className="preview-notes-pin-label">{label}</p>
+    <div className="preview-notes-pin">
+      {label && <p className="preview-notes-pin-label">{label}</p>}
       {children}
-      {activeModel && !notes3dFailed && (
-        <div className="preview-notes-stage" aria-hidden="true">
-          <Notes3D model={activeModel} onReady={handleReady} onFailure={handleFailure} />
-        </div>
-      )}
       <nav className="preview-notes-indicators" aria-label="Pilih fase notes">
         {markers.map((marker, index) => <a key={marker} href={`#notes-phase-${index + 1}`}
           aria-label={`Lihat ${marker}`} onClick={event => {

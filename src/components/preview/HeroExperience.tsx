@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import type { BottleMotion } from './Bottle';
+import { notesLightProgress } from '@/lib/notes-light';
 import { previewScroll } from './scroll-controller';
 
 const Scene = dynamic(() => import('./BottleScene'), { ssr: false });
@@ -28,9 +29,37 @@ function useMedia(query: string) {
   return useSyncExternalStore(subscribe, snapshot, () => true);
 }
 
+function lerpHexColor(a: string, b: string, t: number) {
+  const clampT = Math.max(0, Math.min(1, t));
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * clampT);
+  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * clampT);
+  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * clampT);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
 export function HeroExperience({ fallback }: { fallback: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
-  const motion = useRef<BottleMotion>({ value: 0, distance: 1, heroStart: 0, heroEnd: 1, storyStart: 1, storyEnd: 1, notesStart: 1, notesEnd: 1, pointerX: 0, pointerY: 0 });
+  const motion = useRef<BottleMotion>({
+    value: 0,
+    distance: 1,
+    heroStart: 0,
+    heroEnd: 1,
+    storyStart: 1,
+    storyEnd: 1,
+    notesStart: 1,
+    notesEnd: 1,
+    pointerX: 0,
+    pointerY: 0,
+    dragYaw: 0,
+    dragPitch: 0,
+    dragVelYaw: 0,
+    dragging: false,
+    introY: -1.35,
+    introSpin: -0.55,
+    introTextOpacity: 0,
+  });
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const mobile = useMedia('(max-width: 767px), (pointer: coarse)');
   const [active, setActive] = useState(true);
@@ -41,15 +70,52 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
   const onFailure = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
+    if (reduced) {
+      motion.current.introY = 0;
+      motion.current.introSpin = 0;
+      motion.current.introTextOpacity = 1;
+      return;
+    }
+    const tweenState = { y: -1.35, spin: -0.55, textAlpha: 0 };
+    const tl = gsap.timeline();
+    tl.to(tweenState, {
+      y: 0,
+      spin: 0,
+      duration: 1.6,
+      ease: 'power3.out',
+      onUpdate: () => {
+        motion.current.introY = tweenState.y;
+        motion.current.introSpin = tweenState.spin;
+      },
+    }, 0).to(tweenState, {
+      textAlpha: 1,
+      duration: 0.9,
+      ease: 'power2.out',
+      onUpdate: () => {
+        motion.current.introTextOpacity = tweenState.textAlpha;
+      },
+    }, 0.45);
+    return () => {
+      tl.kill();
+    };
+  }, [reduced]);
+
+  useEffect(() => {
     const element = stage.current?.parentElement;
     if (!element) return;
     let inView = true;
     const update = () => setActive(inView && !document.hidden);
-    const observer = new IntersectionObserver(entries => { inView = entries[0]?.isIntersecting ?? false; update(); }, { threshold: .01 });
+    const observer = new IntersectionObserver((entries) => {
+      inView = entries[0]?.isIntersecting ?? false;
+      update();
+    }, { threshold: 0.01 });
     observer.observe(element);
     document.addEventListener('visibilitychange', update);
     update();
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -59,10 +125,11 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
     const story = root?.querySelector<HTMLElement>('.preview-story');
     const notes = root?.querySelector<HTMLElement>('.preview-notes');
     const notesController = notes?.querySelector<HTMLElement>('.preview-notes-controller');
-    if (!element || !hero || !story || !notes || !notesController) return;
-    let measured = false;
+    if (!element || !root || !hero || !story || !notes || !notesController) return;
+    let isMeasured = false;
+
     const update = () => {
-      if (!measured) return;
+      if (!isMeasured) return;
       const scroll = window.scrollY;
       const heroBottom = hero.getBoundingClientRect().bottom + scroll;
       const notesBottom = notes.getBoundingClientRect().bottom + scroll;
@@ -70,33 +137,62 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
       const storyTop = storyArea.getBoundingClientRect().top + scroll;
       const storyBottom = storyArea.getBoundingClientRect().bottom + scroll;
       const end = Math.max(1, notesBottom - window.innerHeight);
+
       motion.current.distance = end;
       motion.current.value = Math.max(0, Math.min(1, scroll / end));
-      motion.current.heroStart = Math.max(0, (heroBottom - window.innerHeight * .95) / end);
-      motion.current.heroEnd = Math.max(motion.current.heroStart + .001, (heroBottom - window.innerHeight * .2) / end);
+      motion.current.heroStart = Math.max(0, (heroBottom - window.innerHeight * 0.95) / end);
+      motion.current.heroEnd = Math.max(motion.current.heroStart + 0.001, (heroBottom - window.innerHeight * 0.2) / end);
       motion.current.storyStart = storyTop / end;
       motion.current.storyEnd = (storyBottom - window.innerHeight) / end;
       motion.current.notesStart = (notesController.getBoundingClientRect().top + scroll) / end;
       motion.current.notesEnd = (notesBottom - window.innerHeight) / end;
-      const exit = Math.max(0, Math.min(1, 1 - (scroll - end) / (window.innerHeight * .35)));
+
+      const exit = Math.max(0, Math.min(1, 1 - (scroll - end) / (window.innerHeight * 0.35)));
       const introProgress = (scroll - (motion.current.notesStart * end - window.innerHeight)) / window.innerHeight;
-      const introFade = window.innerWidth <= 480 ? 1 - .7 * Math.max(0, Math.min(1, introProgress * 4, (1 - introProgress) * 4)) : 1;
+      const introFade = window.innerWidth <= 480 ? 1 - 0.7 * Math.max(0, Math.min(1, introProgress * 4, (1 - introProgress) * 4)) : 1;
       element.style.opacity = String(exit * introFade);
       element.style.visibility = exit > 0 ? 'visible' : 'hidden';
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && scroll >= storyBottom - window.innerHeight * .2) {
+
+      // Clear yet luxury-minimalist background progression across Top -> Middle -> Base without per-frame setState
+      const nProg = notesLightProgress(motion.current.value, motion.current.notesStart, motion.current.notesEnd);
+      if (nProg < 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.style.setProperty('--notes-bg', '#f2e9de');
+      } else if (nProg < 0.08) {
+        root.style.setProperty('--notes-bg', lerpHexColor('#f2e9de', '#f5eed0', nProg / 0.08));
+      } else if (nProg < 0.26) {
+        root.style.setProperty('--notes-bg', '#f5eed0');
+      } else if (nProg < 0.42) {
+        root.style.setProperty('--notes-bg', lerpHexColor('#f5eed0', '#eadbd0', (nProg - 0.26) / 0.16));
+      } else if (nProg < 0.60) {
+        root.style.setProperty('--notes-bg', '#eadbd0');
+      } else if (nProg < 0.76) {
+        root.style.setProperty('--notes-bg', lerpHexColor('#eadbd0', '#d8c1a6', (nProg - 0.60) / 0.16));
+      } else if (nProg < 0.92) {
+        root.style.setProperty('--notes-bg', '#d8c1a6');
+      } else {
+        root.style.setProperty('--notes-bg', lerpHexColor('#d8c1a6', '#f2e9de', (nProg - 0.92) / 0.08));
+      }
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && scroll >= storyBottom - window.innerHeight * 0.2) {
         element.style.opacity = '0';
         element.style.visibility = 'hidden';
       }
     };
+
     element.dataset.positioned = 'true';
     element.style.visibility = 'hidden';
-    const ready = () => { measured = true; update(); setMeasured(true); };
-    window.addEventListener('atman:scroll-ready', ready);
+    const onScrollReady = () => {
+      isMeasured = true;
+      update();
+      setMeasured(true);
+    };
+    window.addEventListener('atman:scroll-ready', onScrollReady);
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     ScrollTrigger.addEventListener('refresh', update);
     return () => {
-      window.removeEventListener('atman:scroll-ready', ready);
+      root.style.removeProperty('--notes-bg');
+      window.removeEventListener('atman:scroll-ready', onScrollReady);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       ScrollTrigger.removeEventListener('refresh', update);
@@ -104,30 +200,114 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const hero = stage.current?.parentElement?.querySelector<HTMLElement>('.preview-hero');
     if (reduced || !stage.current) return;
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ autoRaf: false, lerp: .085, anchors: true });
+    const lenis = new Lenis({ autoRaf: false, lerp: 0.085, anchors: true });
     previewScroll.current = lenis;
     const tick = (time: number) => lenis.raf(time * 1000);
-    const pointer = (event: PointerEvent) => {
-      motion.current.pointerX = event.clientX / window.innerWidth * 2 - 1;
-      motion.current.pointerY = 1 - event.clientY / window.innerHeight * 2;
+    const pointerMove = (event: PointerEvent) => {
+      motion.current.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
+      motion.current.pointerY = 1 - (event.clientY / window.innerHeight) * 2;
     };
-    window.addEventListener('pointermove', pointer, { passive: true });
+
+    // Hero inertial drag rotation (mouse/pen only so touch vertical scroll stays natural)
+    let startX = 0;
+    let startY = 0;
+    let baseYaw = 0;
+    let basePitch = 0;
+    let prevX = 0;
+    let prevTime = 0;
+    let inertiaTween: gsap.core.Timeline | null = null;
+
+    const onHeroDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || !hero) return;
+      if (event.target instanceof Element && event.target.closest('a, button')) return;
+      inertiaTween?.kill();
+      motion.current.dragging = true;
+      motion.current.dragVelYaw = 0;
+      startX = event.clientX;
+      startY = event.clientY;
+      prevX = event.clientX;
+      prevTime = performance.now();
+      baseYaw = motion.current.dragYaw;
+      basePitch = motion.current.dragPitch;
+      hero.setPointerCapture(event.pointerId);
+    };
+
+    const onHeroMove = (event: PointerEvent) => {
+      if (!motion.current.dragging) return;
+      const now = performance.now();
+      const dt = Math.max(8, now - prevTime);
+      const dx = event.clientX - prevX;
+      motion.current.dragVelYaw = (dx * 0.009) / (dt / 1000);
+      prevX = event.clientX;
+      prevTime = now;
+      motion.current.dragYaw = Math.max(-1.35, Math.min(1.35, baseYaw + (event.clientX - startX) * 0.0085));
+      motion.current.dragPitch = Math.max(-0.28, Math.min(0.28, basePitch + (event.clientY - startY) * 0.004));
+    };
+
+    const onHeroUp = () => {
+      if (!motion.current.dragging) return;
+      motion.current.dragging = false;
+      const coastYaw = Math.max(-1.4, Math.min(1.4, motion.current.dragYaw + motion.current.dragVelYaw * 0.14));
+      const stateObj = { yaw: motion.current.dragYaw, pitch: motion.current.dragPitch };
+      inertiaTween?.kill();
+      inertiaTween = gsap.timeline()
+        .to(stateObj, {
+          yaw: coastYaw,
+          duration: 0.18,
+          ease: 'power2.out',
+          onUpdate: () => { motion.current.dragYaw = stateObj.yaw; },
+        })
+        .to(stateObj, {
+          yaw: 0,
+          pitch: 0,
+          duration: 0.95,
+          ease: 'power3.out',
+          onUpdate: () => {
+            motion.current.dragYaw = stateObj.yaw;
+            motion.current.dragPitch = stateObj.pitch;
+          },
+        });
+    };
+
+    window.addEventListener('pointermove', pointerMove, { passive: true });
+    hero?.addEventListener('pointerdown', onHeroDown);
+    hero?.addEventListener('pointermove', onHeroMove);
+    hero?.addEventListener('pointerup', onHeroUp);
+    hero?.addEventListener('pointercancel', onHeroUp);
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(tick);
+
     return () => {
-      window.removeEventListener('pointermove', pointer);
+      window.removeEventListener('pointermove', pointerMove);
+      hero?.removeEventListener('pointerdown', onHeroDown);
+      hero?.removeEventListener('pointermove', onHeroMove);
+      hero?.removeEventListener('pointerup', onHeroUp);
+      hero?.removeEventListener('pointercancel', onHeroUp);
       gsap.ticker.remove(tick);
+      inertiaTween?.kill();
       if (previewScroll.current === lenis) previewScroll.current = null;
-      lenis.off('scroll', ScrollTrigger.update); lenis.destroy();
+      lenis.off('scroll', ScrollTrigger.update);
+      lenis.destroy();
     };
   }, [reduced]);
 
-  return <div ref={stage} className="preview-stage" data-ready={ready && !failed} aria-hidden="true">
-    {(!ready || failed) && <div className="preview-fallback">{fallback}</div>}
-    {!failed && measured && <SceneBoundary onFailure={onFailure}>
-      <Scene motion={motion} mobile={mobile} reduced={reduced} active={active} onReady={onReady} onFailure={onFailure} />
-    </SceneBoundary>}
-  </div>;
+  return (
+    <div
+      ref={stage}
+      className="preview-stage"
+      data-ready={ready && !failed}
+      role="img"
+      aria-label="Tampilan 3D botol parfum ATMAN dan perjalanan tiga lapisan aroma"
+    >
+      {(!ready || failed) && <div className="preview-fallback">{fallback}</div>}
+      {!failed && measured && (
+        <SceneBoundary onFailure={onFailure}>
+          <Scene motion={motion} mobile={mobile} reduced={reduced} active={active} onReady={onReady} onFailure={onFailure} />
+        </SceneBoundary>
+      )}
+    </div>
+  );
 }

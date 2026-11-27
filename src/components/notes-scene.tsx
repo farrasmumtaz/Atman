@@ -14,6 +14,9 @@ type NotesSceneProps = {
 type EngineState = {
   THREE: typeof import('three');
   GLTFLoader: typeof import('three/addons/loaders/GLTFLoader.js').GLTFLoader;
+  DRACOLoader: typeof import('three/addons/loaders/DRACOLoader.js').DRACOLoader;
+  MeshoptDecoder: typeof import('three/addons/libs/meshopt_decoder.module.js').MeshoptDecoder;
+  draco: InstanceType<typeof import('three/addons/loaders/DRACOLoader.js').DRACOLoader>;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
@@ -57,12 +60,16 @@ export function NotesScene({ model, label, ingredients, fallbackArt }: NotesScen
     let dispose = () => {};
 
     async function setup() {
-      const [THREEModule, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+      const [THREEModule, { RoomEnvironment }, { GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
         import('three'),
         import('three/addons/environments/RoomEnvironment.js'),
         import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/loaders/DRACOLoader.js'),
+        import('three/addons/libs/meshopt_decoder.module.js'),
       ]);
       if (cancelled || !container) return;
+      const draco = new DRACOLoader();
+      draco.setDecoderPath('/draco/');
 
       let renderer: InstanceType<typeof THREEModule.WebGLRenderer>;
       try {
@@ -109,7 +116,7 @@ export function NotesScene({ model, label, ingredients, fallbackArt }: NotesScen
 
       const render = () => renderer.render(scene, camera);
       const cache = new Map<string, THREE.Group>();
-      engineRef.current = { THREE: THREEModule, GLTFLoader, scene, camera, renderer, slot, cache, render };
+      engineRef.current = { THREE: THREEModule, GLTFLoader, DRACOLoader, MeshoptDecoder, draco, scene, camera, renderer, slot, cache, render };
 
       const resize = new ResizeObserver(() => {
         const { width, height } = container.getBoundingClientRect();
@@ -212,6 +219,7 @@ export function NotesScene({ model, label, ingredients, fallbackArt }: NotesScen
           });
         });
         cache.clear();
+        draco.dispose();
         environment.dispose();
         renderer.dispose();
         renderer.domElement.remove();
@@ -255,6 +263,8 @@ export function NotesScene({ model, label, ingredients, fallbackArt }: NotesScen
     }
 
     const loader = new engine.GLTFLoader();
+    loader.setDRACOLoader(engine.draco);
+    loader.setMeshoptDecoder(engine.MeshoptDecoder);
     loader.load(
       model,
       (gltf) => {

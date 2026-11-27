@@ -7,6 +7,8 @@ export type Product = {
   story: string;
   color: string;
   surface: string;
+  size: string;
+  priceLabel: string;
   notes: Note[];
   status: 'concept' | 'published';
 };
@@ -17,15 +19,15 @@ export const products: Product[] = [
     slug: 'atman', name: 'ATMAN', mood: 'Citrus-woody. Clean. Elegant.',
     description: 'Karakter citrus-woody yang bersih dan elegan. Segar di awal, berempah lembut di tengah, dan hangat berkayu pada akhirnya.',
     story: 'Dalam konsep ini, ATMAN menjadi signature dengan karakter citrus-woody yang bersih dan elegan: kesegaran sitrus dan mint yang jernih di pembuka, rempah hangat dan melati di tengah, serta struktur kayu dan resin yang tenang pada penutup.',
-    color: '#b8965b', surface: '#ddd3c4', status: 'concept',
+    color: '#b8965b', surface: '#ddd3c4', size: '50 ml', priceLabel: 'Rp225.000', status: 'concept',
     notes: [
-      { layer: 'Top notes', title: 'Awal yang terang.', ingredients: 'Bergamot · Lemon · Mint · Pink pepper', description: 'Kesegaran bergamot dan lemon yang jernih, berpadu sentuhan mint sejuk dan aksen pink pepper yang ringan.', art: 'citrus', model: '/models/notes-top.glb' },
-      { layer: 'Middle notes', title: 'Hati yang bersih.', ingredients: 'Ginger · Nutmeg · Jasmine · Dry cedar', description: 'Jahe dan pala memberi kehangatan halus di sekitar melati putih yang tenang dan karakter dry cedar.', art: 'flower', model: '/models/notes-middle.glb' },
-      { layer: 'Base notes', title: 'Jejak kayu elegan.', ingredients: 'Sandalwood · Cedar · Amber · Labdanum · Vetiver', description: 'Sandalwood, cedar, dan vetiver membentuk struktur kayu yang kering dan elegan, diperdalam amber dan labdanum.', art: 'wood', model: '/models/notes-base.glb' },
+      { layer: 'Top notes', title: 'Bright opening.', ingredients: 'Bergamot · Lemon · Mint · Pink pepper', description: 'Crisp bergamot and bright lemon lifted by cool mint and a light spark of pink pepper.', art: 'citrus', model: '/models/note-top.glb' },
+      { layer: 'Middle notes', title: 'Clean heart.', ingredients: 'Ginger · Nutmeg · Jasmine · Dry cedar', description: 'Subtle ginger and nutmeg warmth wrapped around clean white jasmine over dry cedarwood.', art: 'flower', model: '/models/note-heart.glb' },
+      { layer: 'Base notes', title: 'Elegant trail.', ingredients: 'Sandalwood · Cedar · Amber · Labdanum · Vetiver', description: 'Dry sandalwood, cedar, and vetiver grounded by warm amber resin and quiet labdanum.', art: 'wood', model: '/models/note-base.glb' },
     ],
   },
   {
-    slug: 'senja', name: 'Senja', mood: 'Warm. Woody. Quiet.', color: '#a0653f', surface: '#d9c5b3', status: 'concept',
+    slug: 'senja', name: 'Senja', mood: 'Warm. Woody. Quiet.', color: '#a0653f', surface: '#d9c5b3', size: '50 ml', priceLabel: 'Rp210.000', status: 'concept',
     description: 'Interpretasi hangat tentang cahaya terakhir dan waktu yang melambat.',
     story: 'Konsep pendamping signature dengan suasana kayu dan kehangatan yang lebih dalam. Nama dan komposisi ini masih ilustratif.',
     notes: [
@@ -35,7 +37,7 @@ export const products: Product[] = [
     ],
   },
   {
-    slug: 'hening', name: 'Hening', mood: 'Fresh. Floral. Airy.', color: '#aab294', surface: '#d9ddcf', status: 'concept',
+    slug: 'hening', name: 'Hening', mood: 'Fresh. Floral. Airy.', color: '#aab294', surface: '#d9ddcf', size: '50 ml', priceLabel: 'Rp240.000', status: 'concept',
     description: 'Interpretasi segar tentang ruang kosong dan pagi yang perlahan terbuka.',
     story: 'Konsep pendamping signature dengan suasana bunga dan kesegaran yang lapang. Nama dan komposisi ini masih ilustratif.',
     notes: [
