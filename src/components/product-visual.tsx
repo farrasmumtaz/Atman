@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 
 const InteractiveBottle = dynamic(() => import('./bottle-scene').then((module) => module.BottleScene), {
   ssr: false,
-  loading: () => <p role="status" className="product-visual-loading">Menyiapkan tampilan 3D…</p>,
+  loading: () => <p role="status" className="product-visual-loading">Preparing 3D view…</p>,
 });
 
-export function ProductVisual({ slug, name, color }: { slug: string; name: string; color: string }) {
+export function ProductVisual({ image, name, color }: { image: string; name: string; color: string }) {
   const [interactive, setInteractive] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -25,10 +25,10 @@ export function ProductVisual({ slug, name, color }: { slug: string; name: strin
   return <div className="product-visual">
     {interactive ? <>
       <InteractiveBottle name={name} color={color} />
-      <button ref={closeButton} type="button" className="text-link product-visual-close" onClick={() => setInteractive(false)}>← Kembali ke gambar</button>
+      <button ref={closeButton} type="button" className="text-link product-visual-close" onClick={() => setInteractive(false)}>← Back to image</button>
     </> : <figure>
-      <Image src={`/images/renders/${slug}.webp`} width={1200} height={1000} alt={`Render ilustratif botol konsep ${name}, bukan foto produk atau kemasan final`} sizes="(max-width: 600px) 100vw, 50vw" preload />
-      <figcaption><span>Render konsep · Bukan kemasan final</span><button ref={openButton} type="button" className="text-link" onClick={() => setInteractive(true)}>Jelajahi botol 3D <span aria-hidden="true">↗</span></button></figcaption>
+      <Image src={image} width={1200} height={1000} alt={`Illustrative concept bottle render for ${name}, not final product photography or packaging`} sizes="(max-width: 600px) 100vw, 50vw" preload />
+      <figcaption><span>Concept render · Not final packaging</span><button ref={openButton} type="button" className="text-link" onClick={() => setInteractive(true)}>Explore 3D bottle <span aria-hidden="true">↗</span></button></figcaption>
     </figure>}
   </div>;
 }

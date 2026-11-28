@@ -1,9 +1,7 @@
 const rawWhatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '6281234567890').replace(/\D/g, '');
 const whatsappNumber = rawWhatsappNumber.length >= 8 ? rawWhatsappNumber : '6281234567890';
 const rawCity = (process.env.NEXT_PUBLIC_BRAND_CITY ?? '').trim();
-const brandCity = rawCity.length > 0 ? rawCity : 'Jakarta';
-const rawTrialCount = (process.env.NEXT_PUBLIC_FORMULA_TRIALS ?? '').trim();
-const formulaTrialCount = rawTrialCount.length > 0 ? rawTrialCount : '14';
+const brandCity = rawCity.length > 0 ? rawCity : 'Bandung';
 const rawInstagram = (process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? '').trim();
 const instagramUrl =
   rawInstagram.length > 0 && /^https?:\/\//i.test(rawInstagram)
@@ -13,7 +11,6 @@ const instagramUrl =
 export const brandConstants = {
   brandName: 'ATMAN',
   city: brandCity,
-  formulaTrials: formulaTrialCount,
   defaultSize: '50 ml',
   defaultPrice: 'Rp225.000',
   sampleSize: '2 ml',
@@ -33,38 +30,45 @@ export const noteModelsConfig = {
 
 export const heroCopy = {
   brand: brandConstants.brandName,
-  headline: 'Wangi yang tidak berisik.',
-  left: 'Diracik sendiri. Satu botol, satu cerita tentang diri.',
-  right: `${brandConstants.defaultSize} · Citrus-woody · Unisex`,
-  bottom: `Dari ${brandConstants.city}, untuk yang suka wangi yang tertinggal, bukan yang mendahului.`,
+  headline: 'A quiet presence.',
+  left: 'Composed in house. One bottle, an intimate study of self.',
+  right: `${brandConstants.defaultSize} · Citrus Woody · Unisex`,
+  bottom: `Crafted in ${brandConstants.city}, for those drawn to a scent that lingers softly rather than announces itself.`,
   specs: `${brandConstants.defaultSize} · ${brandConstants.defaultPrice}`,
-  chips: ['Bergamot', 'Jahe', 'Cendana & Amber'] as const,
-  cta: 'Jelajahi Koleksi',
-  scrollCue: 'Gulir',
+  chips: ['Bergamot', 'Ginger', 'Sandalwood & Amber'] as const,
+  cta: 'Explore Collection',
+  scrollCue: 'Scroll',
 } as const;
 
 export const aboutCopy = {
-  label: 'Tentang ATMAN',
-  heading: 'Tentang ATMAN',
+  label: 'About ATMAN',
+  heading: 'About ATMAN',
   lines: [
-    'Dalam bahasa Sanskerta, Atman berarti diri ruang tenang untuk kembali hadir sebelum hari dimulai.',
-    'Kami meraciknya sendiri agar setiap botol hadir jujur, meninggalkan jejak yang menemani tanpa mendahului.',
-    `Setelah ${brandConstants.formulaTrials} percobaan di meja kerja, hanya satu komposisi yang tersisa.`,
+    'In Sanskrit, Atman means the self, a quiet space to return to before the day begins.',
+    'Composed in house so every bottle feels honest, leaving a trail that stays close without overpowering the room.',
+    'Created as an intimate signature edition, distilled into a single balanced composition.',
   ] as readonly string[],
+  metaBadge: 'Signature Edition',
+  // Set `image` to a studio photo path anytime; when empty, displays the default minimalist line illustration.
+  craftVisual: {
+    image: undefined as string | undefined,
+    alt: 'Minimalist line illustration of the ATMAN perfumery blending table',
+    caption: 'Blending Table · Signature Edition',
+  },
 } as const;
 
 export const notesCopy = {
-  label: 'Preview • Concept',
+  label: 'Preview · Concept',
   title: 'Three layers.',
   timelineStops: ['0', '15 min', '3 hrs', '8 hrs'] as const,
   panels: [
     {
       numeral: '01',
-      marker: '01 / 03 · Opening · Top notes',
-      timeRange: '0–15 min / Freshly peeled citrus zest.',
-      title: 'Bright',
+      marker: '01 / 03 · Opening · Top Notes',
+      timeRange: '0 to 15 min',
+      title: 'Freshly peeled citrus zest.',
       ingredients: ['Bergamot', 'Lemon', 'Mint', 'Pink Pepper'] as const,
-      description: 'Crisp bergamot and bright lemon lifted by cool mint and a light spark of pink pepper.',
+      description: 'Crisp bergamot and bright lemon lifted by cool mint and a gentle spark of pink pepper.',
       model: noteModelsConfig.urls.top,
       paths: [
         'M145 60 A95 95 0 1 0 227 108 M145 70 A85 85 0 1 0 218 113',
@@ -74,10 +78,10 @@ export const notesCopy = {
     },
     {
       numeral: '02',
-      marker: '02 / 03 · Heart · Middle notes',
-      timeRange: '1–3 hrs / Warmth settles in.',
-      title: 'Clean',
-      ingredients: ['Ginger', 'Nutmeg', 'Jasmine', 'Dry Cedar'] as const,
+      marker: '02 / 03 · Heart · Middle Notes',
+      timeRange: '1 to 3 hrs',
+      title: 'Warmth settles in.',
+      ingredients: ['Ginger', 'Nutmeg', 'White Jasmine', 'Dry Cedar'] as const,
       description: 'Subtle ginger and nutmeg warmth wrapped around clean white jasmine over dry cedarwood.',
       model: noteModelsConfig.urls.heart,
       paths: [
@@ -88,9 +92,9 @@ export const notesCopy = {
     },
     {
       numeral: '03',
-      marker: '03 / 03 · Drydown · Base notes',
-      timeRange: '4–8 hrs / What lingers on your collar.',
-      title: 'Elegant',
+      marker: '03 / 03 · Drydown · Base Notes',
+      timeRange: '4 to 8 hrs',
+      title: 'What lingers on your collar.',
       ingredients: ['Sandalwood', 'Cedar', 'Amber', 'Labdanum', 'Vetiver'] as const,
       description: 'Dry sandalwood, cedar, and vetiver grounded by warm amber resin and quiet labdanum.',
       model: noteModelsConfig.urls.base,
@@ -103,75 +107,24 @@ export const notesCopy = {
   ],
 } as const;
 
-export type CollectionProductCopy = {
-  name: string;
-  status: string;
-  moment: string;
-  description: string;
-  color: string;
-  image: string;
-  size: string;
-  priceLabel: string;
-  samplePriceLabel: string;
-  href?: string;
-};
-
 export const collectionCopy = {
-  heading: 'Koleksi',
-  primaryCta: 'Pesan via WhatsApp',
-  sampleCta: 'Coba dulu, sample 2 ml',
-  // TODO: Harga dan detail ukuran dapat diperbarui saat formula resmi dikunci.
-  products: [
-    {
-      name: 'ATMAN',
-      status: 'Signature',
-      moment: 'Untuk pagi yang jernih hingga sore yang tenang di ruang kerja.',
-      description: 'Citrus-woody, bersih dan elegan.',
-      color: '#F3D27A',
-      image: '/images/renders/atman-preview-bottle.webp',
-      size: '50 ml',
-      priceLabel: 'Rp225.000',
-      samplePriceLabel: brandConstants.samplePrice,
-      href: '/products/atman',
-    },
-    {
-      name: 'Fajar',
-      status: 'Eksplorasi 02',
-      moment: 'Untuk langkah pertama saat udara subuh masih sejuk dan bersih.',
-      description: 'Bergamot segar, embun pagi, dan cedar tipis.',
-      color: '#E5DEC9',
-      image: '/images/renders/fajar-preview-bottle.webp',
-      size: '50 ml',
-      priceLabel: 'Rp210.000',
-      samplePriceLabel: brandConstants.samplePrice,
-      href: '/products/senja',
-    },
-    {
-      name: 'Teduh',
-      status: 'Eksplorasi 03',
-      moment: 'Untuk malam yang panjang dan percakapan yang tidak terburu-buru.',
-      description: 'Vetiver lembut, kayu hangat, dan amber pelan.',
-      color: '#C8A878',
-      image: '/images/renders/teduh-preview-bottle.webp',
-      size: '50 ml',
-      priceLabel: 'Rp240.000',
-      samplePriceLabel: brandConstants.samplePrice,
-      href: '/products/hening',
-    },
-  ] as readonly CollectionProductCopy[],
+  heading: 'Collection',
+  primaryCta: 'Order via WhatsApp',
+  sampleCta: 'Try a 2 ml sample',
+  detailCta: 'View Details',
   discoverySet: {
-    title: 'Discovery set 3 × 2 ml',
-    description: 'Coba ATMAN, Fajar, dan Teduh langsung di kulitmu sebelum memilih botol penuh.',
+    title: 'Discovery Set 3 × 2 ml',
+    description: 'Experience ATMAN, Fajar, and Teduh on your own skin before choosing a full bottle.',
     priceLabel: brandConstants.discoveryPrice,
-    cta: 'Pesan via WhatsApp',
+    cta: 'Order via WhatsApp',
   },
 } as const;
 
 export const footerCopy = {
   brand: brandConstants.brandName,
-  craftNote: 'Diracik sendiri',
+  craftNote: 'Composed in house',
   city: brandConstants.city,
   whatsappLabel: 'WhatsApp',
   instagramLabel: 'Instagram',
-  backToCollectionLabel: 'Koleksi',
+  backToCollectionLabel: 'Collection',
 } as const;

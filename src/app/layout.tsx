@@ -12,17 +12,17 @@ const montserrat = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'ATMAN — Wangi yang tidak berisik', template: '%s · ATMAN' },
-  description: 'Parfum lokal diracik sendiri dengan komposisi citrus-woody yang bersih, hangat, dan elegan.',
+  title: { default: 'ATMAN · A quiet presence', template: '%s · ATMAN' },
+  description: 'Independent local perfumery from Bandung, crafting clean, warm, and quiet citrus woody fragrances in house.',
   robots: { index: true, follow: true },
   openGraph: {
-    title: 'ATMAN — Wangi yang tidak berisik',
-    description: 'Parfum lokal diracik sendiri dengan komposisi citrus-woody yang bersih, hangat, dan elegan.',
-    locale: 'id_ID',
+    title: 'ATMAN · A quiet presence',
+    description: 'Independent local perfumery from Bandung, crafting clean, warm, and quiet citrus woody fragrances in house.',
+    locale: 'en_US',
     type: 'website',
   },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id" data-scroll-behavior="smooth"><body id="top" className={montserrat.className}>{children}</body></html>;
+  return <html lang="en" data-scroll-behavior="smooth"><body id="top" className={montserrat.className}>{children}</body></html>;
 }

@@ -4,11 +4,11 @@ import { buildWhatsAppUrl, showPreviewLabel } from '@/lib/site-config';
 
 export function Header() {
   return <>
-    <a href="#main" className="skip-link">Lewati ke konten</a>
-    {showPreviewLabel && <div className="preview-notice">Preview • Concept · Nama, aroma, dan visual produk adalah dummy.</div>}
+    <a href="#main" className="skip-link">Skip to content</a>
+    {showPreviewLabel && <div className="preview-notice">Concept Preview · Product names, notes, and visuals are illustrative.</div>}
     <header className="site-header">
-      <Link href="/" className="brand-link" aria-label="ATMAN — halaman utama">ATMAN</Link>
-      <nav aria-label="Navigasi utama"><Link href="/#koleksi">Koleksi <span aria-hidden="true">↗</span></Link></nav>
+      <Link href="/" className="brand-link" aria-label="ATMAN Home">ATMAN</Link>
+      <nav aria-label="Primary navigation"><Link href="/#koleksi">Collection <span aria-hidden="true">↗</span></Link></nav>
     </header>
   </>;
 }
@@ -16,10 +16,10 @@ export function Header() {
 export function Footer() {
   return <footer className="site-footer" id="brand">
     <div className="footer-top">
-      <h2>Ruang untuk<br />menjadi diri.</h2>
+      <h2>A quiet space<br />to be yourself.</h2>
       <div>
-        <p>{footerCopy.craftNote} di {footerCopy.city}.</p>
-        {showPreviewLabel && <p className="footer-note">Preview eksplorasi visual.<br />Belum tersedia untuk pembelian.</p>}
+        <p>{footerCopy.craftNote} in {footerCopy.city}.</p>
+        {showPreviewLabel && <p className="footer-note">Visual exploration preview.<br />Not yet available for purchase.</p>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', marginTop: '14px' }}>
           <a
             href={buildWhatsAppUrl(brandConstants.brandName, brandConstants.defaultSize, brandConstants.defaultPrice)}
@@ -37,13 +37,13 @@ export function Footer() {
           >
             {footerCopy.instagramLabel} <span aria-hidden="true">↗</span>
           </a>
-          <a href="#top" className="text-link">Kembali ke atas <span aria-hidden="true">↑</span></a>
+          <a href="#top" className="text-link">Back to top <span aria-hidden="true">↑</span></a>
         </div>
       </div>
     </div>
     <div className="footer-wordmark" aria-hidden="true">ATMAN</div>
     <div className="footer-bottom">
-      <span>{showPreviewLabel ? 'ATMAN · Concept fragrance' : `ATMAN · ${footerCopy.city}`}</span>
+      <span>{showPreviewLabel ? 'ATMAN · Concept Perfume' : `ATMAN · ${footerCopy.city}`}</span>
       <span>{footerCopy.craftNote}.</span>
     </div>
   </footer>;

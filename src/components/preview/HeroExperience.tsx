@@ -343,7 +343,7 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
       className="preview-stage"
       data-ready={ready && !failed}
       role="img"
-      aria-label="Tampilan 3D botol parfum ATMAN dan perjalanan tiga lapisan aroma"
+      aria-label="3D view of the ATMAN perfume bottle and its three fragrance layers"
     >
       {(!ready || failed) && <div className="preview-fallback">{fallback}</div>}
       {!failed && measured && sceneMounted && (

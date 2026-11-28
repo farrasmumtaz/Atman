@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { aboutCopy, brandConstants, collectionCopy, footerCopy, heroCopy, notesCopy } from '../src/content/copy.ts';
-import { findProduct } from '../src/lib/products.ts';
+import { findProduct, products, signature } from '../src/content/products.ts';
 import { buildWhatsAppDiscoveryUrl, buildWhatsAppSampleUrl, buildWhatsAppUrl } from '../src/lib/site-config.ts';
 
 function readGlbJson(relativePath: string) {
@@ -17,10 +17,11 @@ function readGlbJson(relativePath: string) {
   return JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8'));
 }
 
-test('ATMAN note layers match requested ingredients and point to valid single-hero GLB assets', () => {
+test('ATMAN note layers match requested ingredients and point to valid GLB assets', () => {
   const atman = findProduct('atman');
   assert.ok(atman);
-  assert.match(atman.mood, /Citrus-woody/i);
+  assert.equal(atman, signature);
+  assert.match(atman.mood, /Citrus woody/i);
 
   const expected = [
     {
@@ -28,21 +29,21 @@ test('ATMAN note layers match requested ingredients and point to valid single-he
       modelPath: '/models/note-top.glb',
       file: 'public/models/note-top.glb',
       ingredients: ['Bergamot', 'Lemon', 'Mint', 'Pink pepper'],
-      nodes: ['HeroBergamot'],
+      nodes: ['HeroBergamot', 'HeroBergamotSliceFlesh'],
     },
     {
       layer: 'Middle notes',
       modelPath: '/models/note-heart.glb',
       file: 'public/models/note-heart.glb',
       ingredients: ['Ginger', 'Nutmeg', 'Jasmine', 'Dry cedar'],
-      nodes: ['HeroGingerBody', 'HeroNutmegSeed'],
+      nodes: ['HeroGingerBody', 'HeroNutmegSeed', 'HeroJasmineCenter'],
     },
     {
       layer: 'Base notes',
       modelPath: '/models/note-base.glb',
       file: 'public/models/note-base.glb',
       ingredients: ['Sandalwood', 'Cedar', 'Amber', 'Labdanum', 'Vetiver'],
-      nodes: ['HeroAmberCrystal'],
+      nodes: ['HeroAmberCrystal', 'HeroCedarWood'],
     },
   ];
 
@@ -77,35 +78,60 @@ test('ATMAN bottle GLB has exact 5 named nodes and total 3D models stay under 6 
   assert.ok(statSync(resolve(process.cwd(), 'public/draco/draco_decoder.wasm')).size > 0);
 });
 
-test('Landing page copy source aligns with spec constants and constraints', () => {
-  assert.equal(heroCopy.headline, 'Wangi yang tidak berisik.');
-  assert.equal('batch' in brandConstants, false);
-  assert.equal('batchNote' in footerCopy, false);
-  assert.doesNotMatch(heroCopy.right, /batch/i);
-  assert.doesNotMatch(heroCopy.specs, /batch/i);
+test('Copy and product source align with English luxury copy, Bandung, Signature edition, and dash-free strings', () => {
+  const dashPattern = /[-–—]/;
+
+  assert.equal(heroCopy.headline, 'A quiet presence.');
+  assert.equal(brandConstants.city, 'Bandung');
+  assert.doesNotMatch(heroCopy.bottom, /14|Jakarta/i);
+  [heroCopy.headline, heroCopy.left, heroCopy.right, heroCopy.bottom, heroCopy.cta, heroCopy.scrollCue].forEach((text) => {
+    assert.doesNotMatch(text, dashPattern);
+  });
+  heroCopy.chips.forEach((chip) => assert.doesNotMatch(chip, dashPattern));
+
+  assert.equal(aboutCopy.heading, 'About ATMAN');
   assert.equal(aboutCopy.lines.length, 3);
+  aboutCopy.lines.forEach((line) => assert.doesNotMatch(line, /14|[-–—]/));
+  assert.equal(aboutCopy.metaBadge, 'Signature Edition');
+  assert.equal(aboutCopy.craftVisual.image, undefined);
+  assert.doesNotMatch(aboutCopy.craftVisual.caption, dashPattern);
+
   assert.equal(notesCopy.title, 'Three layers.');
   assert.equal(notesCopy.panels.length, 3);
-  assert.equal(notesCopy.panels[0].numeral, '01');
-  assert.match(notesCopy.panels[0].timeRange, /^0–15 min/);
-  assert.match(notesCopy.panels[1].timeRange, /^1–3 hrs/);
-  assert.match(notesCopy.panels[2].timeRange, /^4–8 hrs/);
+  assert.equal(notesCopy.panels[0].title, 'Freshly peeled citrus zest.');
+  assert.equal(notesCopy.panels[1].title, 'Warmth settles in.');
+  assert.equal(notesCopy.panels[2].title, 'What lingers on your collar.');
   notesCopy.panels.forEach((panel) => {
     assert.ok(panel.ingredients.length >= 4);
+    assert.doesNotMatch(panel.marker, dashPattern);
+    assert.doesNotMatch(panel.timeRange, dashPattern);
+    assert.doesNotMatch(panel.title, dashPattern);
+    assert.doesNotMatch(panel.description, dashPattern);
   });
-  assert.equal(collectionCopy.products.length, 3);
-  assert.equal(collectionCopy.discoverySet.title, 'Discovery set 3 × 2 ml');
-  assert.equal(footerCopy.craftNote, 'Diracik sendiri');
+
+  assert.deepEqual(products.map((p) => p.slug), ['atman', 'fajar', 'teduh']);
+  assert.notEqual(products[0].liquid.color.toLowerCase(), products[2].liquid.color.toLowerCase());
+  products.forEach((product) => {
+    assert.doesNotMatch(product.badge, dashPattern);
+    assert.doesNotMatch(product.moment, dashPattern);
+    assert.doesNotMatch(product.description, dashPattern);
+    assert.doesNotMatch(product.story, dashPattern);
+  });
+
+  assert.equal(collectionCopy.heading, 'Collection');
+  assert.equal(collectionCopy.discoverySet.title, 'Discovery Set 3 × 2 ml');
+  assert.equal(footerCopy.craftNote, 'Composed in house');
+  assert.doesNotMatch(collectionCopy.discoverySet.description, dashPattern);
 });
 
 test('WhatsApp order, sample, and discovery builders create prefilled wa.me links', () => {
   const url = buildWhatsAppUrl('ATMAN', '50 ml', 'Rp225.000');
   assert.match(url, /^https:\/\/wa\.me\/\d+\?text=/);
-  assert.match(decodeURIComponent(url), /ATMAN \(50 ml · Rp225\.000\)/);
+  assert.match(decodeURIComponent(url), /order ATMAN \(50 ml · Rp225\.000\)/);
 
   const sampleUrl = buildWhatsAppSampleUrl('Fajar');
-  assert.match(decodeURIComponent(sampleUrl), /sample Fajar \(2 ml/);
+  assert.match(decodeURIComponent(sampleUrl), /Fajar sample \(2 ml/);
 
-  const discoveryUrl = buildWhatsAppDiscoveryUrl('Discovery set 3 × 2 ml', 'Rp95.000');
-  assert.match(decodeURIComponent(discoveryUrl), /Discovery set 3 × 2 ml \(Rp95\.000\)/);
+  const discoveryUrl = buildWhatsAppDiscoveryUrl('Discovery Set 3 × 2 ml', 'Rp95.000');
+  assert.match(decodeURIComponent(discoveryUrl), /Discovery Set 3 × 2 ml \(Rp95\.000\)/);
 });

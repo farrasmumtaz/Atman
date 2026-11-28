@@ -182,8 +182,8 @@ def build_hero_top() -> None:
     clear_scene()
     add_studio_lighting()
 
-    m_bergamot = mat_citrus_peel("BergamotPeelPBR", (0.64, 0.66, 0.14), (0.90, 0.80, 0.20), seed=101)
-    m_calyx = mat_crinkled_spice("BergamotCalyxPBR", (0.28, 0.31, 0.12), (0.38, 0.40, 0.16), 0.68, 0.86, seed=107)
+    m_bergamot = mat_citrus_peel("BergamotPeelPBR", (0.76, 0.72, 0.12), (0.95, 0.84, 0.20), seed=101)
+    m_calyx = mat_crinkled_spice("BergamotCalyxPBR", (0.30, 0.32, 0.12), (0.40, 0.42, 0.17), 0.68, 0.86, seed=107)
     m_twig = mat_wood_twig("BergamotTwigPBR", (0.42, 0.30, 0.22), (0.25, 0.17, 0.12), seed=419)
     m_leaf = mat_botanical_leaf("BergamotLeafPBR", (0.20, 0.36, 0.14), (0.40, 0.54, 0.26), seed=307)
 
@@ -194,7 +194,7 @@ def build_hero_top() -> None:
         nz = v.co.z / 0.62
         taper = 1.0 - 0.19 * ((nz - 0.22) / 0.78) ** 1.45 if nz > 0.22 else 1.0 + 0.04 * (1.0 - nz * nz)
         crown_dip = -0.035 * math.exp(-((1.0 - nz) * 8.0) ** 2) if nz > 0.7 else 0.0
-        dimple = 1.0 + 0.013 * math.sin(v.co.x * 34.0) * math.sin(v.co.y * 34.0) * math.sin(v.co.z * 34.0)
+        dimple = 1.0 + 0.016 * math.sin(v.co.x * 36.0) * math.sin(v.co.y * 36.0) * math.sin(v.co.z * 36.0)
         v.co.x *= taper * dimple
         v.co.y *= taper * dimple
         v.co.z = v.co.z * 1.05 * dimple + crown_dip
@@ -212,6 +212,30 @@ def build_hero_top() -> None:
 
     create_tube_mesh("HeroBergamotStem", [(0.0, 0.0, 0.60), (0.02, -0.01, 0.70), (0.05, -0.02, 0.78)], 0.028, 0.020, m_twig, radial_segments=10, subdivisions=8)
     create_sculpted_leaf("HeroBergamotLeaf", 0.68, 0.24, m_leaf, (0.03, -0.01, 0.64), (0.36, -0.22, -0.85))
+
+    # Small halved citrus slice nestled beside the whole Bergamot
+    m_pith = mat_crinkled_spice("BergamotPithPBR", (0.94, 0.90, 0.76), (0.98, 0.96, 0.86), 0.72, 0.86, seed=131)
+    m_flesh = mat_citrus_peel("BergamotFleshPBR", (0.93, 0.80, 0.22), (0.98, 0.89, 0.36), seed=149)
+    slice_loc = (0.56, -0.20, -0.32)
+    slice_rot = (0.55, -0.45, 0.25)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.30, depth=0.075, location=slice_loc, rotation=slice_rot)
+    s_rind = bpy.context.active_object
+    s_rind.name = "HeroBergamotSliceRind"
+    s_rind.data.materials.append(m_bergamot)
+    smooth_object(s_rind)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.275, depth=0.078, location=slice_loc, rotation=slice_rot)
+    s_pith = bpy.context.active_object
+    s_pith.name = "HeroBergamotSlicePith"
+    s_pith.data.materials.append(m_pith)
+    smooth_object(s_pith)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.25, depth=0.082, location=slice_loc, rotation=slice_rot)
+    s_flesh = bpy.context.active_object
+    s_flesh.name = "HeroBergamotSliceFlesh"
+    s_flesh.data.materials.append(m_flesh)
+    smooth_object(s_flesh)
 
 
 def build_hero_heart() -> None:
@@ -276,39 +300,72 @@ def build_hero_heart() -> None:
         ]
         create_tube_mesh(f"HeroNutmegMace_{k + 1}", pts, 0.024, 0.013, m_mace, radial_segments=8, subdivisions=10)
 
+    # Delicate 5-petal white Jasmine blossom alongside Ginger & Nutmeg
+    m_petal = mat_crinkled_spice("JasminePetalPBR", (0.94, 0.93, 0.89), (0.99, 0.99, 0.97), 0.34, 0.48, seed=571)
+    m_center = mat_citrus_peel("JasmineCenterPBR", (0.86, 0.68, 0.18), (0.96, 0.82, 0.30), seed=587)
+    jasmine_center = (-0.06, -0.28, 0.32)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=14, radius=0.055, location=jasmine_center)
+    j_core = bpy.context.active_object
+    j_core.name = "HeroJasmineCenter"
+    j_core.data.materials.append(m_center)
+    smooth_object(j_core)
+
+    for p in range(5):
+        ang = p * (math.tau / 5.0)
+        px = jasmine_center[0] + math.cos(ang) * 0.14
+        py = jasmine_center[1] + math.sin(ang) * 0.06
+        pz = jasmine_center[2] + math.sin(ang) * 0.14
+        create_sculpted_leaf(f"HeroJasminePetal_{p + 1}", 0.26, 0.11, m_petal, (px, py, pz), (1.15, 0.0, ang))
+
 
 def build_hero_base() -> None:
-    """Single hero organic translucent Amber resin nugget centered at (0,0,0)."""
+    """Single hero irregular translucent honey Amber resin chunk + small Cedarwood piece."""
     clear_scene()
     add_studio_lighting()
 
-    m_amber = mat_crinkled_spice("HeroAmberCrystalPBR", (0.64, 0.24, 0.03), (0.90, 0.50, 0.10), 0.11, 0.24, seed=619)
+    m_amber = mat_crinkled_spice("HeroAmberCrystalPBR", (0.92, 0.56, 0.08), (0.99, 0.74, 0.18), 0.12, 0.24, seed=619)
     bsdf = m_amber.node_tree.nodes.get("Principled BSDF")
     if bsdf is not None:
         if "Transmission Weight" in bsdf.inputs:
-            bsdf.inputs["Transmission Weight"].default_value = 0.72
+            bsdf.inputs["Transmission Weight"].default_value = 0.82
         if "Coat Weight" in bsdf.inputs:
-            bsdf.inputs["Coat Weight"].default_value = 0.65
+            bsdf.inputs["Coat Weight"].default_value = 0.72
         if "IOR" in bsdf.inputs:
             bsdf.inputs["IOR"].default_value = 1.54
         if "Subsurface Weight" in bsdf.inputs:
             bsdf.inputs["Subsurface Weight"].default_value = 0.35
         if "Emission Color" in bsdf.inputs:
-            bsdf.inputs["Emission Color"].default_value = (0.58, 0.24, 0.03, 1.0)
+            bsdf.inputs["Emission Color"].default_value = (0.85, 0.44, 0.05, 1.0)
         if "Emission Strength" in bsdf.inputs:
-            bsdf.inputs["Emission Strength"].default_value = 0.12
+            bsdf.inputs["Emission Strength"].default_value = 0.14
 
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.58, location=(0.0, 0.0, 0.0), rotation=(0.18, -0.14, 0.35))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.58, location=(0.08, 0.0, 0.04), rotation=(0.14, -0.22, 0.42))
     amber = bpy.context.active_object
     amber.name = "HeroAmberCrystal"
     for v in amber.data.vertices:
-        swirl = 1.0 + 0.11 * math.sin(v.co.x * 2.8 + 0.9) * math.cos(v.co.y * 2.4)
-        ripple = 1.0 + 0.05 * math.sin(v.co.z * 3.6 + v.co.x * 1.9)
-        v.co.x *= swirl * 1.12
-        v.co.y *= 0.86 * swirl
-        v.co.z *= 1.06 * ripple
+        # Sculpt natural asymmetrical resin chunk (pinched waist, sloped cleavage, organic lobes)
+        x, y, z = v.co.x, v.co.y, v.co.z
+        lobe = 1.0 + 0.22 * math.sin(x * 3.1 + 0.7) * math.cos(z * 2.6 - 0.4)
+        pinch = 1.0 - 0.16 * math.exp(-((z + 0.12) * 3.2) ** 2)
+        cleave = -0.09 * max(0.0, x * 0.85 + y * 0.55)
+        undulate = 1.0 + 0.06 * math.sin(y * 5.2 + z * 3.1)
+        v.co.x = (x * 1.24 * lobe * pinch + cleave) * undulate
+        v.co.y = y * 0.76 * lobe * undulate
+        v.co.z = z * 1.14 * (1.0 + 0.14 * math.sin(x * 2.2 - 0.5))
     amber.data.materials.append(m_amber)
     smooth_object(amber)
+
+    # Small rustic Cedarwood piece tucked below-left of the raw Amber resin chunk
+    m_cedar = mat_wood_twig("HeroCedarWoodPBR", (0.48, 0.26, 0.14), (0.30, 0.15, 0.08), seed=643)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.14, depth=0.56, location=(-0.54, 0.18, -0.34), rotation=(0.95, 0.35, -0.52))
+    cedar = bpy.context.active_object
+    cedar.name = "HeroCedarWood"
+    for v in cedar.data.vertices:
+        grain = 1.0 + 0.07 * math.sin(v.co.z * 11.0 + v.co.x * 6.0)
+        v.co.x *= 1.15 * grain
+        v.co.y *= 0.68 * grain
+    cedar.data.materials.append(m_cedar)
+    smooth_object(cedar)
 
 
 def save_and_export(stem: str) -> None:

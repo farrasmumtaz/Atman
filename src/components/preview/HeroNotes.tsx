@@ -70,24 +70,24 @@ function useNormalizedNote(url: string, targetSize: number, amberResin = false, 
     let customAmberMat: MeshPhysicalMaterial | null = null;
     if (amberResin) {
       customAmberMat = new MeshPhysicalMaterial({
-        color: '#b85a12',
-        roughness: 0.15,
+        color: '#ffae2b',
+        roughness: 0.12,
         metalness: 0,
-        clearcoat: 0.82,
+        clearcoat: 0.85,
         clearcoatRoughness: 0.12,
         ior: 1.54,
-        transmission: mobile ? 0 : 0.78,
-        thickness: 0.9,
-        attenuationColor: new Color('#8f3806'),
-        attenuationDistance: 0.85,
+        transmission: mobile ? 0 : 0.90,
+        thickness: 1.35,
+        attenuationColor: new Color('#f07810'),
+        attenuationDistance: 1.55,
         transparent: mobile,
-        opacity: mobile ? 0.84 : 1,
-        emissive: new Color('#4d1c03'),
-        emissiveIntensity: 0.12,
-        envMapIntensity: 0.88,
+        opacity: mobile ? 0.90 : 1,
+        emissive: new Color('#f27405'),
+        emissiveIntensity: mobile ? 0.38 : 0.34,
+        envMapIntensity: 1.05,
       });
       cloned.traverse((obj) => {
-        if (obj instanceof Mesh) {
+        if (obj instanceof Mesh && obj.name.toLowerCase().includes('amber')) {
           obj.material = customAmberMat;
         }
       });
@@ -193,9 +193,9 @@ function OrbitingHeroNotes({ motion, mobile, reduced }: { motion: RefObject<Bott
   const baseRef = useRef<Group>(null);
   const timeRef = useRef(0);
 
-  const topModel = useNormalizedNote(noteModelsConfig.urls.top, mobile ? 1.12 : 1.72);
-  const heartModel = useNormalizedNote(noteModelsConfig.urls.heart, mobile ? 1.18 : 1.78);
-  const baseModel = useNormalizedNote(noteModelsConfig.urls.base, mobile ? 1.06 : 1.62, true, mobile);
+  const topModel = useNormalizedNote(noteModelsConfig.urls.top, mobile ? 1.16 : 1.78);
+  const heartModel = useNormalizedNote(noteModelsConfig.urls.heart, mobile ? 1.22 : 1.84);
+  const baseModel = useNormalizedNote(noteModelsConfig.urls.base, mobile ? 1.55 : 2.45, true, mobile);
 
   useFrame((_, delta) => {
     const dt = Math.max(0.001, Math.min(delta, 0.05));
@@ -243,25 +243,25 @@ function OrbitingHeroNotes({ motion, mobile, reduced }: { motion: RefObject<Bott
       let targetRotX = 0.12 + py * 0.12;
 
       if (idx === 0) {
-        // Bergamot emerges beside the elevated Top tier
-        const arc = MathUtils.smoothstep(c, 0, 0.6);
-        targetX = MathUtils.lerp(0.10, 0.96, arc) * xScale + px * 0.14;
-        targetY = 0.76 - c * 0.28 + Math.sin(timeRef.current * 1.3) * 0.05 + py * 0.1;
-        targetZ = 0.28 + Math.sin(c * Math.PI) * 0.48;
+        // Bergamot & citrus slice offset cleanly to upper-right, clear of bottle shoulder & collar
+        const arc = MathUtils.smoothstep(c, 0, 0.55);
+        targetX = MathUtils.lerp(1.18, 1.56, arc) * xScale + px * 0.14;
+        targetY = 0.88 - c * 0.16 + Math.sin(timeRef.current * 1.3) * 0.05 + py * 0.1;
+        targetZ = 0.28 + Math.sin(c * Math.PI) * 0.44;
         targetRotY += c * 0.9;
       } else if (idx === 1) {
-        // Ginger & Nutmeg orbit directly alongside the elevated Middle tier
+        // Ginger, Nutmeg & white Jasmine orbit smoothly beside the middle bottle waist
         const angle = (c - 0.5) * 1.15;
-        targetX = (0.94 * Math.cos(angle * 0.65) + 0.08) * xScale + px * 0.16;
+        targetX = (1.05 * Math.cos(angle * 0.65) + 0.16) * xScale + px * 0.16;
         targetY = 0.02 + Math.sin(c * Math.PI * 1.5) * 0.14 + Math.cos(timeRef.current * 1.1) * 0.04 + py * 0.1;
-        targetZ = 0.44 + Math.sin(c * Math.PI) * 0.50;
+        targetZ = 0.44 + Math.sin(c * Math.PI) * 0.48;
         targetRotY -= c * 0.75;
         targetRotX = 0.18 + Math.sin(c * Math.PI) * 0.1 + py * 0.12;
       } else {
-        // Organic translucent Amber resin rises alongside the exposed Base tier
-        targetX = 0.96 * xScale + px * 0.14;
-        targetY = MathUtils.lerp(-0.98, -0.38, MathUtils.smoothstep(c, 0, 0.55)) + Math.sin(timeRef.current * 0.9) * 0.04 + py * 0.08;
-        targetZ = 0.48 + Math.sin(c * Math.PI) * 0.28;
+        // Large translucent honey Amber & Cedarwood rise beside lower right base
+        targetX = 1.32 * xScale + px * 0.14;
+        targetY = MathUtils.lerp(-0.92, -0.26, MathUtils.smoothstep(c, 0, 0.55)) + Math.sin(timeRef.current * 0.9) * 0.04 + py * 0.08;
+        targetZ = 0.44 + Math.sin(c * Math.PI) * 0.28;
         targetRotY += c * 0.65;
       }
 

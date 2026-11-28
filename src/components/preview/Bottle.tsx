@@ -16,9 +16,9 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   SRGBColorSpace,
-  TorusGeometry,
   Vector2,
 } from 'three';
+import { signature } from '@/content/products';
 import { notesLightProgress } from '@/lib/notes-light';
 import { showPreviewLabel } from '@/lib/site-config';
 
@@ -46,13 +46,10 @@ type BottleProps = {
   motion: RefObject<BottleMotion>;
   mobile: boolean;
   reduced: boolean;
-  loadSplit?: boolean;
 };
 
 const BOTTLE_GLB_URL = '/models/atman-bottle.glb';
 const DRACO_PATH = '/draco/';
-const FULL_LIQUID_MIN_Y = -1.118;
-const FULL_LIQUID_SPAN_Y = 1.68;
 
 useGLTF.preload(BOTTLE_GLB_URL, DRACO_PATH, true);
 
@@ -87,16 +84,16 @@ function useLabelTexture(flipY: boolean) {
       context.textAlign = 'center';
       const font = getComputedStyle(document.body).fontFamily || 'Montserrat, sans-serif';
       context.font = `500 124px ${font}`;
-      context.fillText('ATMAN', 512, 440);
+      context.fillText(signature.name, 512, 440);
       context.fillStyle = 'rgba(0, 0, 0, 0.42)';
       context.fillRect(442, 502, 140, 2);
       context.fillStyle = '#000000';
       context.font = `500 33px ${font}`;
-      context.fillText('CITRUS · WOODY', 512, 582);
+      context.fillText(signature.labelSubtitle, 512, 582);
       if (showPreviewLabel) {
         context.fillStyle = 'rgba(0, 0, 0, 0.56)';
         context.font = `400 32px ${font}`;
-        context.fillText('Preview • Concept', 512, 742);
+        context.fillText('Preview · Concept', 512, 742);
       }
       texture.needsUpdate = true;
     };
@@ -121,58 +118,63 @@ function useLabelTexture(flipY: boolean) {
 function createSharedMaterials(mobile: boolean, labelTexture: CanvasTexture) {
   const glass = mobile
     ? new MeshPhysicalMaterial({
-      color: '#f6efe2',
-      roughness: 0.09,
-      metalness: 0.03,
-      transparent: true,
-      opacity: 0.3,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 0.85,
-      depthWrite: false,
-    })
+        color: '#f6efe2',
+        roughness: 0.09,
+        metalness: 0.03,
+        transparent: true,
+        opacity: 0.3,
+        clearcoat: 0.38,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 0.85,
+        depthWrite: false,
+      })
     : new MeshPhysicalMaterial({
-      color: '#f7f1e6',
-      transmission: 0.94,
-      thickness: 1.1,
-      ior: 1.48,
-      roughness: 0.085,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.18,
-      attenuationColor: new Color('#e6cca0'),
-      attenuationDistance: 2.3,
-      envMapIntensity: 0.72,
-    });
+        color: '#f7f1e6',
+        transmission: 0.94,
+        thickness: 1.1,
+        ior: 1.48,
+        roughness: 0.085,
+        clearcoat: 0.42,
+        clearcoatRoughness: 0.18,
+        attenuationColor: new Color('#e6cca0'),
+        attenuationDistance: 2.3,
+        envMapIntensity: 0.72,
+      });
+
+  const baseColor = new Color(signature.liquid.baseHex);
+  const midColor = new Color(signature.liquid.midHex);
+  const topColor = new Color(signature.liquid.topHex);
 
   const liquid = new MeshPhysicalMaterial({
     color: '#ffffff',
     emissive: '#592c0a',
-    emissiveIntensity: 0.045,
-    roughness: 0.16,
-    clearcoat: 0.24,
-    clearcoatRoughness: 0.16,
-    envMapIntensity: 0.58,
+    emissiveIntensity: 0.04,
+    roughness: 0.20,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 0.56,
   });
-  liquid.customProgramCacheKey = () => 'atman-amber-liquid-v1';
+  liquid.customProgramCacheKey = () => 'atman-amber-liquid-v3';
   liquid.onBeforeCompile = (shader) => {
+    shader.uniforms.uBaseColor = { value: baseColor };
+    shader.uniforms.uMidColor = { value: midColor };
+    shader.uniforms.uTopColor = { value: topColor };
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'attribute float aLiquidT;\nvarying float vLiquidT;\nvoid main() {')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLiquidT = aLiquidT;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         'void main() {',
-        'varying float vLiquidT;\nfloat atmanDither(vec2 p) {\n  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n}\nvoid main() {',
+        'uniform vec3 uBaseColor;\nuniform vec3 uMidColor;\nuniform vec3 uTopColor;\nvarying float vLiquidT;\nfloat atmanDither(vec2 p) {\n  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n}\nvoid main() {',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float tSmooth = smoothstep(0.0, 1.0, clamp(vLiquidT, 0.0, 1.0));
-        vec3 deepAmber = vec3(0.32, 0.105, 0.015);
-        vec3 midAmber = vec3(0.58, 0.255, 0.048);
-        vec3 topAmber = vec3(0.79, 0.515, 0.145);
-        vec3 grad = mix(deepAmber, midAmber, smoothstep(0.0, 0.52, tSmooth));
-        grad = mix(grad, topAmber, smoothstep(0.45, 1.0, tSmooth));
-        grad += atmanDither(gl_FragCoord.xy) * (1.2 / 255.0);
+        float t = smoothstep(0.0, 1.0, clamp(vLiquidT, 0.0, 1.0));
+        float u = 1.0 - t;
+        vec3 grad = u * u * uBaseColor + 2.0 * u * t * uMidColor + t * t * uTopColor;
+        grad *= 1.0 - 0.05 * smoothstep(0.88, 1.0, t);
+        grad += atmanDither(gl_FragCoord.xy) * (1.5 / 255.0);
         diffuseColor.rgb = grad;`,
       );
   };
@@ -198,20 +200,19 @@ function createSharedMaterials(mobile: boolean, labelTexture: CanvasTexture) {
     roughness: 0.96,
     metalness: 0,
     envMapIntensity: 0.22,
+    transparent: true,
+    opacity: 1,
+    depthWrite: true,
   });
 
   return { glass, liquid, cap, collar, label };
 }
 
-function addLiquidGradientAttribute(geo: BufferGeometry, overrideMinY?: number, overrideSpanY?: number) {
-  let minY = overrideMinY ?? 0;
-  let spanY = overrideSpanY ?? 1;
-  if (overrideMinY === undefined || overrideSpanY === undefined) {
-    geo.computeBoundingBox();
-    const box = geo.boundingBox ?? new Box3();
-    minY = box.min.y;
-    spanY = Math.max(box.max.y - minY, 0.001);
-  }
+function addLiquidGradientAttribute(geo: BufferGeometry) {
+  geo.computeBoundingBox();
+  const box = geo.boundingBox ?? new Box3();
+  const minY = box.min.y;
+  const spanY = Math.max(box.max.y - minY, 0.001);
   const position = geo.getAttribute('position');
   const liquidT = new Float32Array(position.count);
   for (let i = 0; i < position.count; i++) {
@@ -231,180 +232,14 @@ function toVec2(points: Array<[number, number]>) {
   return points.map(([x, y]) => new Vector2(x, y));
 }
 
-function buildSplitBottleGeometries(mobile: boolean) {
-  const segs = mobile ? 44 : 72;
-
-  // Horizontal cut planes at y = -0.70 and y = +0.30 keep the curved Label [-0.67..+0.27] whole inside Middle Tier
-  const glassBase = new LatheGeometry(
-    toVec2([
-      [0, -1.42], [0.65, -1.42], [0.75, -1.40], [0.80, -1.36], [0.822, -1.30], [0.825, -1.21],
-      [0.825, -0.706], [0.819, -0.700], [0.761, -0.700], [0.755, -0.706],
-      [0.755, -1.040], [0.715, -1.100], [0.610, -1.135], [0.350, -1.120], [0, -1.095],
-    ]),
-    segs,
-  );
-
-  const glassMid = new LatheGeometry(
-    toVec2([
-      [0.761, -0.700], [0.819, -0.700], [0.825, -0.694],
-      [0.825, 0.294], [0.819, 0.300], [0.761, 0.300],
-      [0.755, 0.294], [0.755, -0.694], [0.761, -0.700],
-    ]),
-    segs,
-  );
-
-  const glassTop = new LatheGeometry(
-    toVec2([
-      [0.761, 0.300], [0.819, 0.300], [0.825, 0.306], [0.825, 0.66],
-      [0.820, 0.75], [0.805, 0.84], [0.775, 0.92], [0.725, 0.99], [0.645, 1.05], [0.530, 1.10],
-      [0.395, 1.15], [0.295, 1.195], [0.278, 1.230], [0.278, 1.390], [0.265, 1.410], [0.218, 1.410],
-      [0.206, 1.390], [0.206, 1.230], [0.295, 1.180], [0.415, 1.130], [0.535, 1.080], [0.625, 1.020],
-      [0.690, 0.950], [0.735, 0.860], [0.752, 0.750], [0.755, 0.640], [0.755, 0.306], [0.761, 0.300],
-    ]),
-    segs,
-  );
-
-  const liquidBase = addLiquidGradientAttribute(
-    new LatheGeometry(
-      toVec2([
-        [0, -1.085], [0.595, -1.118], [0.705, -1.088], [0.744, -1.01],
-        [0.745, -0.706], [0.739, -0.700], [0, -0.700],
-      ]),
-      segs,
-    ),
-    FULL_LIQUID_MIN_Y,
-    FULL_LIQUID_SPAN_Y,
-  );
-
-  const liquidMid = addLiquidGradientAttribute(
-    new LatheGeometry(
-      toVec2([
-        [0, -0.700], [0.739, -0.700], [0.745, -0.694],
-        ...Array.from({ length: 16 }, (_, i): [number, number] => [0.745, -0.65 + i * (0.94 / 15)]),
-        [0.739, 0.300], [0, 0.300],
-      ]),
-      segs,
-    ),
-    FULL_LIQUID_MIN_Y,
-    FULL_LIQUID_SPAN_Y,
-  );
-
-  const liquidTop = addLiquidGradientAttribute(
-    new LatheGeometry(
-      toVec2([
-        [0, 0.300], [0.739, 0.300], [0.745, 0.306], [0.745, 0.490],
-        [0.740, 0.562], [0.715, 0.542], [0.640, 0.532], [0.450, 0.528], [0, 0.528],
-      ]),
-      segs,
-    ),
-    FULL_LIQUID_MIN_Y,
-    FULL_LIQUID_SPAN_Y,
-  );
-
-  const collar = new LatheGeometry(
-    toVec2([
-      [0, 1.22], [0.304, 1.22], [0.312, 1.238], [0.312, 1.32],
-      [0.296, 1.335], [0.296, 1.408], [0.282, 1.425], [0.282, 1.448], [0, 1.448],
-    ]),
-    segs,
-  );
-
-  const cap = new LatheGeometry(
-    toVec2([
-      [0, 1.448], [0.378, 1.448], [0.402, 1.466], [0.404, 1.958],
-      [0.392, 1.988], [0.365, 2.008], [0.260, 2.020], [0.130, 2.027], [0, 2.030],
-    ]),
-    segs,
-  );
-
-  const upperRing = new TorusGeometry(0.865, 0.0055, 12, segs);
-  const lowerRing = new TorusGeometry(0.865, 0.0055, 12, segs);
-
-  return { glassBase, glassMid, glassTop, liquidBase, liquidMid, liquidTop, collar, cap, upperRing, lowerRing };
-}
-
-type SplitMeshesProps = {
-  mobile: boolean;
-  topTierRef: RefObject<Group | null>;
-  midTierRef: RefObject<Group | null>;
-  baseTierRef: RefObject<Group | null>;
-  splitCapRef: RefObject<Group | null>;
-  upperRingRef: RefObject<Mesh | null>;
-  lowerRingRef: RefObject<Mesh | null>;
-};
-
-function SplitBottleMeshes({
-  mobile,
-  topTierRef,
-  midTierRef,
-  baseTierRef,
-  splitCapRef,
-  upperRingRef,
-  lowerRingRef,
-}: SplitMeshesProps) {
-  const splitLabelTexture = useLabelTexture(true);
-  const splitMaterials = useMemo(() => createSharedMaterials(mobile, splitLabelTexture), [mobile, splitLabelTexture]);
-  const splitGeometries = useMemo(() => buildSplitBottleGeometries(mobile), [mobile]);
-  const ringMats = useMemo(
-    () => ({
-      upper: new MeshStandardMaterial({ color: '#3b2d20', roughness: 0.7, transparent: true, opacity: 0, depthWrite: false }),
-      lower: new MeshStandardMaterial({ color: '#3b2d20', roughness: 0.7, transparent: true, opacity: 0, depthWrite: false }),
-    }),
-    [],
-  );
-
-  useEffect(() => () => {
-    Object.values(splitGeometries).forEach((g) => g.dispose());
-    Object.values(splitMaterials).forEach((m) => m.dispose());
-    ringMats.upper.dispose();
-    ringMats.lower.dispose();
-  }, [splitGeometries, splitMaterials, ringMats]);
-
-  const labelSegs = mobile ? 44 : 64;
-
-  return (
-    <>
-      <mesh ref={upperRingRef} geometry={splitGeometries.upperRing} material={ringMats.upper} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
-      <mesh ref={lowerRingRef} geometry={splitGeometries.lowerRing} material={ringMats.lower} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />
-      <group ref={topTierRef}>
-        <mesh geometry={splitGeometries.glassTop} material={splitMaterials.glass} castShadow dispose={null} />
-        <mesh geometry={splitGeometries.liquidTop} material={splitMaterials.liquid} dispose={null} />
-        <mesh geometry={splitGeometries.collar} material={splitMaterials.collar} castShadow dispose={null} />
-        <group ref={splitCapRef}>
-          <mesh geometry={splitGeometries.cap} material={splitMaterials.cap} castShadow dispose={null} />
-        </group>
-      </group>
-      <group ref={midTierRef}>
-        <mesh geometry={splitGeometries.glassMid} material={splitMaterials.glass} castShadow dispose={null} />
-        <mesh geometry={splitGeometries.liquidMid} material={splitMaterials.liquid} dispose={null} />
-        <mesh position={[0, -0.2, 0]} material={splitMaterials.label} renderOrder={2}>
-          <cylinderGeometry args={[0.829, 0.829, 0.94, labelSegs, 1, true, -0.67, 1.34]} />
-        </mesh>
-      </group>
-      <group ref={baseTierRef}>
-        <mesh geometry={splitGeometries.glassBase} material={splitMaterials.glass} castShadow dispose={null} />
-        <mesh geometry={splitGeometries.liquidBase} material={splitMaterials.liquid} dispose={null} />
-      </group>
-    </>
-  );
-}
-
 function BottleChoreographyBody({
   motion,
   mobile,
   reduced,
-  loadSplit = true,
   children,
 }: BottleProps & { children: ReactNode }) {
   const groupRef = useRef<Group>(null);
   const intactGroupRef = useRef<Group>(null);
-  const splitGroupRef = useRef<Group>(null);
-  const topTierRef = useRef<Group>(null);
-  const midTierRef = useRef<Group>(null);
-  const baseTierRef = useRef<Group>(null);
-  const splitCapRef = useRef<Group>(null);
-  const upperRingRef = useRef<Mesh>(null);
-  const lowerRingRef = useRef<Mesh>(null);
 
   const initialized = useRef(false);
   const time = useRef(0);
@@ -423,15 +258,15 @@ function BottleChoreographyBody({
     const py = reduced || mobile ? 0 : m.pointerY;
     const viewport = state.viewport.getCurrentViewport(state.camera, [0, 0, 0]);
     const heroFit = Math.min(1, state.size.height / (state.size.width * 0.4));
-    const heroScale = heroFit * (compact ? 0.72 : mobile ? 1.06 : 1.32);
-    const heroOffsetY = compact ? -viewport.height * 0.1 : mobile ? -Math.min(0.28, viewport.height * 0.04) : -0.16;
+    const heroScale = heroFit * (compact ? 0.72 : mobile ? 1.04 : 1.24);
+    const heroOffsetY = compact ? -viewport.height * 0.14 : mobile ? -viewport.height * 0.11 : -0.22;
 
     let targetY =
       idle +
       (heroOffsetY - 1.42 * (1 - heroFit) + m.introY) * (1 - progress) +
       (mobile ? -viewport.height * 0.2 : -viewport.height * 0.08) * progress;
     let targetScale = MathUtils.lerp(heroScale, mobile ? 0.44 : 0.72, progress);
-    let targetX = (mobile ? 0.06 : 0.12) * (1 - progress);
+    let targetX = (mobile ? 0 : 0.12) * (1 - progress);
 
     let storyRotY = 0;
     let storyRotZ = 0;
@@ -451,12 +286,13 @@ function BottleChoreographyBody({
       storyRotX = Math.sin(story * Math.PI * 2) * 0.04 * envelope;
 
       if (mobile) {
-        targetScale = MathUtils.lerp(0.44, 0.88, envelope);
+        targetScale = MathUtils.lerp(0.44, 0.86, envelope);
         targetY = baselineY;
       } else {
-        targetX = viewport.width * 0.20 * envelope;
-        targetScale = MathUtils.lerp(MathUtils.lerp(0.72, MathUtils.lerp(1.42, 1.24, labelFocus), enter), 0.72, leave);
-        targetY = MathUtils.lerp(MathUtils.lerp(baselineY, MathUtils.lerp(-1.45, -0.22, labelFocus), enter), baselineY, leave);
+        // Hold bottle cleanly between left story column and right CraftCard without overlapping caption
+        targetX = viewport.width * 0.02 * envelope;
+        targetScale = MathUtils.lerp(MathUtils.lerp(0.72, MathUtils.lerp(1.06, 0.98, labelFocus), enter), 0.72, leave);
+        targetY = MathUtils.lerp(MathUtils.lerp(baselineY, MathUtils.lerp(-0.92, -0.18, labelFocus), enter), baselineY, leave);
       }
     }
 
@@ -468,7 +304,7 @@ function BottleChoreographyBody({
     if (!reduced && nProg >= 0) {
       if (compact) targetScale = 0.52;
       else if (!mobile) {
-        targetX = MathUtils.lerp(targetX, -0.28, MathUtils.smoothstep(nProg, 0, 0.14));
+        targetX = MathUtils.lerp(targetX, -0.32, MathUtils.smoothstep(nProg, 0, 0.14));
         if (nProg < 0.33) {
           targetScale = MathUtils.lerp(0.72, 0.76, MathUtils.smoothstep(nProg, 0, 0.2));
         } else if (nProg < 0.67) {
@@ -499,104 +335,50 @@ function BottleChoreographyBody({
       }
     }
 
-    // Horizontal 3-layer split dissection across Top -> Middle -> Base
+    // Keep bottle body whole across Notes 01, 02 & 03; lift only Collar + Cap cleanly
     const openEase = !reduced && nProg >= 0 ? MathUtils.smoothstep(nProg, 0.01, 0.09) : 0;
-    const closeEase = !reduced && nProg >= 0 ? 1 - MathUtils.smoothstep(nProg, 0.92, 0.99) : 0;
-    const openEnvelope = openEase * closeEase;
-    const isSplit = openEnvelope >= 0.004;
+    const neckCloseEase = !reduced && nProg >= 0 ? 1 - MathUtils.smoothstep(nProg, 0.92, 0.99) : 0;
+    const neckLiftEnv = openEase * neckCloseEase;
+    const liftFloat = Math.sin(time.current * 1.7) * 0.035 * neckLiftEnv;
 
-    if (intactGroupRef.current) {
-      intactGroupRef.current.visible = !isSplit;
-    }
-    if (splitGroupRef.current) {
-      splitGroupRef.current.visible = isSplit;
-    }
-
-    const topTier = topTierRef.current;
-    const midTier = midTierRef.current;
-    const baseTier = baseTierRef.current;
-    const splitCap = splitCapRef.current;
-
-    if (topTier && midTier && baseTier && splitCap) {
-      let topY = 0;
-      let topZ = 0;
-      let topRotZ = 0;
-      let midY = 0;
-      let midZ = 0;
-      let midRotY = 0;
-      let baseY = 0;
-      let baseZ = 0;
-      let baseRotX = 0;
-      let upperAlpha = 0;
-      let lowerAlpha = 0;
-
-      if (isSplit) {
-        if (nProg < 0.34) {
-          topY = 0.50;
-          topZ = 0.16;
-          topRotZ = -0.035;
-          midY = -0.14;
-          midZ = -0.02;
-          baseY = -0.44;
-          baseZ = -0.04;
-          upperAlpha = 0.42;
-          lowerAlpha = 0.14;
-        } else if (nProg < 0.67) {
-          const p = MathUtils.smoothstep(nProg, 0.34, 0.46);
-          topY = MathUtils.lerp(0.50, 0.62, p);
-          topZ = MathUtils.lerp(0.16, -0.06, p);
-          topRotZ = MathUtils.lerp(-0.035, 0.02, p);
-          midY = MathUtils.lerp(-0.14, 0.0, p);
-          midZ = MathUtils.lerp(-0.02, 0.22, p);
-          midRotY = MathUtils.lerp(0, 0.14, p);
-          baseY = MathUtils.lerp(-0.44, -0.60, p);
-          baseZ = MathUtils.lerp(-0.04, -0.06, p);
-          upperAlpha = MathUtils.lerp(0.42, 0.36, p);
-          lowerAlpha = MathUtils.lerp(0.14, 0.36, p);
-        } else {
-          const p = MathUtils.smoothstep(nProg, 0.67, 0.79);
-          topY = MathUtils.lerp(0.62, 0.52, p);
-          topZ = MathUtils.lerp(-0.06, -0.08, p);
-          topRotZ = MathUtils.lerp(0.02, 0, p);
-          midY = MathUtils.lerp(0.0, 0.18, p);
-          midZ = MathUtils.lerp(0.22, -0.05, p);
-          midRotY = MathUtils.lerp(0.14, 0, p);
-          baseY = MathUtils.lerp(-0.60, -0.40, p);
-          baseZ = MathUtils.lerp(-0.06, 0.24, p);
-          baseRotX = MathUtils.lerp(0, 0.14, p);
-          upperAlpha = MathUtils.lerp(0.36, 0.14, p);
-          lowerAlpha = MathUtils.lerp(0.36, 0.44, p);
-        }
+    const intactGroup = intactGroupRef.current;
+    if (intactGroup) {
+      const intactCollar = intactGroup.getObjectByName('Collar');
+      const intactCap = intactGroup.getObjectByName('Cap');
+      if (intactCollar) {
+        intactCollar.position.y = MathUtils.damp(
+          intactCollar.position.y,
+          neckLiftEnv > 0.002 ? 0.22 * neckLiftEnv : 0,
+          7,
+          dt,
+        );
       }
-
-      const sl = isSplit ? 7 : 12;
-      topTier.position.y = MathUtils.damp(topTier.position.y, topY * openEnvelope, sl, dt);
-      topTier.position.z = MathUtils.damp(topTier.position.z, topZ * openEnvelope, sl, dt);
-      topTier.rotation.z = MathUtils.damp(topTier.rotation.z, topRotZ * openEnvelope, sl, dt);
-
-      midTier.position.y = MathUtils.damp(midTier.position.y, midY * openEnvelope, sl, dt);
-      midTier.position.z = MathUtils.damp(midTier.position.z, midZ * openEnvelope, sl, dt);
-      midTier.rotation.y = MathUtils.damp(midTier.rotation.y, midRotY * openEnvelope, sl, dt);
-
-      baseTier.position.y = MathUtils.damp(baseTier.position.y, baseY * openEnvelope, sl, dt);
-      baseTier.position.z = MathUtils.damp(baseTier.position.z, baseZ * openEnvelope, sl, dt);
-      baseTier.rotation.x = MathUtils.damp(baseTier.rotation.x, baseRotX * openEnvelope, sl, dt);
-
-      const float = Math.sin(time.current * 1.7) * 0.03 * openEnvelope;
-      const capTargetY = 0.44 * openEnvelope + float;
-      const capTargetRotY = nProg >= 0.67 ? MathUtils.lerp(time.current * 0.35, 0, 1 - closeEase) : time.current * 0.35;
-      splitCap.position.y = MathUtils.damp(splitCap.position.y, capTargetY, 6, dt);
-      splitCap.rotation.y = MathUtils.damp(splitCap.rotation.y, capTargetRotY * openEnvelope, 6, dt);
-
-      if (upperRingRef.current) {
-        upperRingRef.current.position.y = (midTier.position.y + 0.3 + topTier.position.y + 0.3) * 0.5;
-        const mat = upperRingRef.current.material as MeshStandardMaterial;
-        mat.opacity = MathUtils.damp(mat.opacity, upperAlpha * openEnvelope, 8, dt);
-      }
-      if (lowerRingRef.current) {
-        lowerRingRef.current.position.y = (baseTier.position.y - 0.7 + midTier.position.y - 0.7) * 0.5;
-        const mat = lowerRingRef.current.material as MeshStandardMaterial;
-        mat.opacity = MathUtils.damp(mat.opacity, lowerAlpha * openEnvelope, 8, dt);
+      if (intactCap) {
+        const capShiftX =
+          neckLiftEnv > 0.002
+            ? nProg < 0.34
+              ? -0.14
+              : nProg < 0.67
+                ? MathUtils.lerp(-0.14, 0.16, MathUtils.smoothstep(nProg, 0.34, 0.48))
+                : MathUtils.lerp(0.16, 0, MathUtils.smoothstep(nProg, 0.67, 0.80))
+            : 0;
+        const capRotZ =
+          neckLiftEnv > 0.002
+            ? nProg < 0.34
+              ? 0.12
+              : nProg < 0.67
+                ? MathUtils.lerp(0.12, -0.10, MathUtils.smoothstep(nProg, 0.34, 0.48))
+                : MathUtils.lerp(-0.10, 0, MathUtils.smoothstep(nProg, 0.67, 0.80))
+            : 0;
+        intactCap.position.x = MathUtils.damp(intactCap.position.x, capShiftX * neckLiftEnv, 6, dt);
+        intactCap.position.y = MathUtils.damp(
+          intactCap.position.y,
+          neckLiftEnv > 0.002 ? 0.56 * neckLiftEnv + liftFloat : 0,
+          7,
+          dt,
+        );
+        intactCap.rotation.z = MathUtils.damp(intactCap.rotation.z, capRotZ * neckLiftEnv, 6, dt);
+        intactCap.rotation.y = MathUtils.damp(intactCap.rotation.y, time.current * 0.35 * neckLiftEnv, 6, dt);
       }
     }
 
@@ -626,24 +408,11 @@ function BottleChoreographyBody({
       <group ref={intactGroupRef}>
         {children}
       </group>
-      <group ref={splitGroupRef} visible={false}>
-        {loadSplit && (
-          <SplitBottleMeshes
-            mobile={mobile}
-            topTierRef={topTierRef}
-            midTierRef={midTierRef}
-            baseTierRef={baseTierRef}
-            splitCapRef={splitCapRef}
-            upperRingRef={upperRingRef}
-            lowerRingRef={lowerRingRef}
-          />
-        )}
-      </group>
     </group>
   );
 }
 
-function GlbBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
+function GlbBottle({ motion, mobile, reduced }: BottleProps) {
   const labelTexture = useLabelTexture(false);
   const { scene } = useGLTF(BOTTLE_GLB_URL, DRACO_PATH, true);
 
@@ -681,7 +450,7 @@ function GlbBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
   }, [built]);
 
   return (
-    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadSplit}>
+    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced}>
       <group position={[0, -1.42, 0]}>
         <primitive object={built.cloned} />
       </group>
@@ -689,7 +458,7 @@ function GlbBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
   );
 }
 
-function ProceduralBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
+function ProceduralBottle({ motion, mobile, reduced }: BottleProps) {
   const labelTexture = useLabelTexture(true);
   const materials = useMemo(() => createSharedMaterials(mobile, labelTexture), [mobile, labelTexture]);
 
@@ -745,7 +514,7 @@ function ProceduralBottle({ motion, mobile, reduced, loadSplit }: BottleProps) {
   const labelSegs = mobile ? 44 : 64;
 
   return (
-    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadSplit}>
+    <BottleChoreographyBody motion={motion} mobile={mobile} reduced={reduced}>
       <mesh name="Glass" geometry={geometries.glassGeo} material={materials.glass} castShadow dispose={null} />
       <mesh name="Liquid" geometry={geometries.liquidGeo} material={materials.liquid} dispose={null} />
       <mesh name="Collar" geometry={geometries.collarGeo} material={materials.collar} castShadow dispose={null} />

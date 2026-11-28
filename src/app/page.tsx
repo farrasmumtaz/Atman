@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { CraftCard } from '@/components/preview/CraftCard';
 import { HeroExperience } from '@/components/preview/HeroExperience';
 import { NotesController } from '@/components/preview/NotesController';
 import { SignatureStory } from '@/components/preview/SignatureStory';
@@ -11,6 +12,7 @@ import {
   heroCopy,
   notesCopy,
 } from '@/content/copy';
+import { products, signature } from '@/content/products';
 import {
   buildWhatsAppDiscoveryUrl,
   buildWhatsAppSampleUrl,
@@ -22,7 +24,7 @@ import './preview.css';
 function BottleFallback() {
   return (
     <Image
-      src="/images/renders/atman-preview-bottle.webp"
+      src={signature.image}
       alt=""
       width={280}
       height={500}
@@ -36,11 +38,11 @@ function BottleFallback() {
 
 export default function Home() {
   return <>
-    <a className="skip-link" href="#main">Lewati ke konten</a>
+    <a className="skip-link" href="#main">Skip to content</a>
     <header className="preview-header">
-      <Link href="/" className="preview-brand" aria-label="ATMAN — halaman utama">{heroCopy.brand}</Link>
+      <Link href="/" className="preview-brand" aria-label="ATMAN Home">{heroCopy.brand}</Link>
       {showPreviewLabel && <span className="preview-badge">{notesCopy.label}</span>}
-      <nav aria-label="Navigasi utama"><a href="#koleksi">Koleksi <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="Primary navigation"><a href="#koleksi">{collectionCopy.heading} <span aria-hidden="true">↗</span></a></nav>
     </header>
     <main id="main">
       <div className="preview-root">
@@ -57,8 +59,8 @@ export default function Home() {
           <div className="preview-bottom">
             <div className="preview-bottom-copy">
               <p className="preview-hero-headline">{heroCopy.headline}</p>
-              <p className="preview-hero-specs">{heroCopy.specs}</p>
-              <ul className="preview-hero-chips" aria-label="Catatan aroma utama">
+              <p className="preview-hero-specs">{signature.size} · {signature.priceLabel}</p>
+              <ul className="preview-hero-chips" aria-label="Key scent notes">
                 {heroCopy.chips.map((chip) => <li key={chip}>{chip}</li>)}
               </ul>
               <p className="preview-hero-sub">
@@ -82,9 +84,14 @@ export default function Home() {
             {aboutCopy.lines.map((line) => <p className="preview-story-line" key={line}>{line}</p>)}
             <p className="preview-story-meta">
               <span>{brandConstants.city}</span>
-              <span>{brandConstants.formulaTrials} percobaan</span>
+              <span>{aboutCopy.metaBadge}</span>
             </p>
           </div>
+          <CraftCard
+            image={aboutCopy.craftVisual.image}
+            alt={aboutCopy.craftVisual.alt}
+            caption={aboutCopy.craftVisual.caption}
+          />
         </SignatureStory>
         <section className="preview-notes" aria-labelledby="notes-title">
           <div className="preview-notes-heading">
@@ -99,7 +106,7 @@ export default function Home() {
                   <p className="preview-note-marker">{note.marker}</p>
                   <p className="preview-note-time">{note.timeRange}</p>
                   <h3>{note.title}</h3>
-                  <ul className="preview-note-ingredients" aria-label={`${note.title} ingredients`}>
+                  <ul className="preview-note-ingredients" aria-label={`Notes for ${note.title}`}>
                     {note.ingredients.map((item) => <li key={item}>{item}</li>)}
                   </ul>
                   <p>{note.description}</p>
@@ -118,9 +125,9 @@ export default function Home() {
           <h2 id="collection-title">{collectionCopy.heading}</h2>
         </div>
         <div className="preview-collection-grid">
-          {collectionCopy.products.map((item, index) => (
-            <article className="preview-collection-card" key={item.name}>
-              <div className="preview-collection-art" aria-hidden="true">
+          {products.map((item, index) => (
+            <article className="preview-collection-card" key={item.slug}>
+              <div className="preview-collection-art" style={{ backgroundColor: item.surface }} aria-hidden="true">
                 <Image
                   src={item.image}
                   alt=""
@@ -132,7 +139,7 @@ export default function Home() {
               </div>
               <div className="preview-collection-meta">
                 <span>{String(index + 1).padStart(2, '0')} / 03</span>
-                <span>{item.status}</span>
+                <span>{item.badge}</span>
               </div>
               <h3>{item.name}</h3>
               <p className="preview-collection-moment">{item.moment}</p>
@@ -156,7 +163,7 @@ export default function Home() {
                 >
                   {collectionCopy.sampleCta}
                 </a>
-                {item.href && <Link href={item.href} className="preview-collection-link">Detail <span aria-hidden="true">↗</span></Link>}
+                <Link href={`/products/${item.slug}`} className="preview-collection-link">{collectionCopy.detailCta} <span aria-hidden="true">↗</span></Link>
               </div>
             </article>
           ))}
@@ -186,9 +193,9 @@ export default function Home() {
         <p className="preview-footer-meta">{footerCopy.craftNote} · {footerCopy.city}</p>
         {showPreviewLabel && <span className="preview-footer-flag">{notesCopy.label}</span>}
       </div>
-      <nav className="preview-footer-links" aria-label="Kanal resmi ATMAN">
+      <nav className="preview-footer-links" aria-label="Official ATMAN channels">
         <a
-          href={buildWhatsAppUrl(heroCopy.brand, brandConstants.defaultSize, brandConstants.defaultPrice)}
+          href={buildWhatsAppUrl(signature.name, signature.size, signature.priceLabel)}
           target="_blank"
           rel="noopener noreferrer"
         >

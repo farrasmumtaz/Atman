@@ -198,9 +198,9 @@ export function NotesController({ children, label, markers }: { children: ReactN
     <div className="preview-notes-pin">
       {label && <p className="preview-notes-pin-label">{label}</p>}
       {children}
-      <nav className="preview-notes-indicators" aria-label="Pilih fase notes">
+      <nav className="preview-notes-indicators" aria-label="Select scent note phase">
         {markers.map((marker, index) => <a key={marker} href={`#notes-phase-${index + 1}`}
-          aria-label={`Lihat ${marker}`} onClick={event => {
+          aria-label={`View ${marker}`} onClick={event => {
             event.preventDefault();
             event.stopPropagation();
             const trigger = triggerRef.current;

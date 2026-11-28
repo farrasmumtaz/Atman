@@ -7,7 +7,7 @@ import { BotanicalArt } from './botanical-art';
 
 const InteractiveNotes = dynamic(() => import('./notes-scene').then((module) => module.NotesScene), {
   ssr: false,
-  loading: () => <p role="status" className="note-viewer-loading">Menyiapkan model 3D notes…</p>,
+  loading: () => <p role="status" className="note-viewer-loading">Preparing 3D notes model…</p>,
 });
 
 export function NotesExplorer({ notes }: { notes: Note[] }) {
@@ -20,16 +20,16 @@ export function NotesExplorer({ notes }: { notes: Note[] }) {
     {note.model ? (
       <div className="note-visual note-visual--3d">
         <InteractiveNotes model={note.model} label={note.layer} ingredients={note.ingredients} fallbackArt={note.art} />
-        <span>Model 3D notes · Seret untuk memutar</span>
+        <span>3D notes model · Drag to rotate</span>
       </div>
     ) : (
       <div className="note-visual" key={note.art}>
         <BotanicalArt kind={note.art} />
-        <span>Ilustrasi bahan · Komposisi dummy</span>
+        <span>Ingredient illustration · Concept composition</span>
       </div>
     )}
     <div className="notes-content">
-      <div className="notes-tabs" role="tablist" aria-label="Lapisan aroma">
+      <div className="notes-tabs" role="tablist" aria-label="Scent layers">
         {notes.map((item, index) => <button key={item.layer} id={`${id}-tab-${index}`} type="button" role="tab" aria-selected={active === index} tabIndex={active === index ? 0 : -1} aria-controls={`${id}-panel`} onClick={() => setActive(index)} onKeyDown={(event) => {
           let next = index;
           if (event.key === 'ArrowRight') next = (index + 1) % notes.length;
@@ -45,8 +45,8 @@ export function NotesExplorer({ notes }: { notes: Note[] }) {
       </div>
       <p className="note-disclaimer">
         {hasModel
-          ? 'Visual 3D bahan aroma berstatus konsep preview untuk mengeksplorasi susunan notes ATMAN.'
-          : 'Sebuah sketsa aroma. Notes ini ilustratif dan belum merupakan formula produk ATMAN.'}
+          ? '3D botanical visuals shown as a concept preview to explore the ATMAN note structure.'
+          : 'An olfactory sketch. These notes are illustrative and not a final ATMAN production formula.'}
       </p>
     </div>
   </div>;

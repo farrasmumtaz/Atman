@@ -1,6 +1,7 @@
-import { collectionCopy, type CollectionProductCopy } from '@/content/copy';
+import { collectionCopy } from '@/content/copy';
+import { products, type Product } from '@/content/products';
 
-export type CollectionItem = CollectionProductCopy;
+export type CollectionItem = Product;
 
-export const collection: readonly CollectionItem[] = collectionCopy.products;
+export const collection: readonly CollectionItem[] = products;
 export const discoverySet = collectionCopy.discoverySet;

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --bg: #f2e9de; --ink: #000; --surface: #e6dbce; --muted: #514a42; --page-pad: clamp(20px, 3vw, 48px); }
+:root { --bg: #f2e9de; --ink: #000; --surface: #e6dbce; --muted: #433c35; --page-pad: clamp(20px, 3vw, 48px); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Montserrat', sans-serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }

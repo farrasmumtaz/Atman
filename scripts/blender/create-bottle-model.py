@@ -351,9 +351,9 @@ def render_web_assets() -> None:
     renders_dir.mkdir(parents=True, exist_ok=True)
 
     variants = [
-        ("atman-preview-bottle.webp", "ATMAN", "CITRUS · WOODY", (0.985, 0.965, 0.928, 1.0), (0.74, 0.44, 0.12, 1.0)),
-        ("fajar-preview-bottle.webp", "FAJAR", "FLORAL · SOFT", (0.985, 0.948, 0.942, 1.0), (0.83, 0.53, 0.46, 1.0)),
-        ("teduh-preview-bottle.webp", "TEDUH", "WOODY · EARTHY", (0.972, 0.946, 0.910, 1.0), (0.48, 0.24, 0.09, 1.0)),
+        ("atman-preview-bottle.webp", "ATMAN", "CITRUS WOODY", (0.985, 0.965, 0.928, 1.0), (0.76, 0.44, 0.11, 1.0)),
+        ("fajar-preview-bottle.webp", "FAJAR", "FRESH DEW", (0.985, 0.972, 0.945, 1.0), (0.84, 0.77, 0.56, 1.0)),
+        ("teduh-preview-bottle.webp", "TEDUH", "WOODY EARTHY", (0.965, 0.940, 0.908, 1.0), (0.24, 0.11, 0.04, 1.0)),
     ]
 
     for filename, title, subtitle, glass_rgba, liquid_rgba in variants:

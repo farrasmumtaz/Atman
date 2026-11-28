@@ -2,9 +2,9 @@ import Image from 'next/image';
 
 type BotanicalKind = 'citrus' | 'flower' | 'wood';
 const descriptions: Record<BotanicalKind, string> = {
-  citrus: 'Render ilustratif citrus, irisan buah, dan daun untuk komposisi konsep',
-  flower: 'Render ilustratif bunga putih dan daun teh untuk komposisi konsep',
-  wood: 'Render ilustratif potongan kayu untuk komposisi konsep',
+  citrus: 'Illustrative render of citrus, fruit slices, and leaves for concept composition',
+  flower: 'Illustrative render of white flowers and tea leaves for concept composition',
+  wood: 'Illustrative render of wood pieces for concept composition',
 };
 
 export function BotanicalArt({ kind }: { kind: BotanicalKind }) {

@@ -74,8 +74,9 @@ function HeroDetails({ motion, mobile }: Pick<Props, 'motion' | 'mobile'>) {
       const height = state.viewport.getCurrentViewport(state.camera, [0, 0, 0]).height;
       const heroFit = Math.min(1, state.size.height / (state.size.width * 0.4));
       const compact = state.size.width <= 480;
-      const heroScale = heroFit * (compact ? 0.72 : mobile ? 1.06 : 1.32);
-      const heroOffsetY = compact ? -height * 0.1 : mobile ? -Math.min(0.28, height * 0.04) : -0.16;
+      const heroScale = heroFit * (compact ? 0.72 : mobile ? 1.04 : 1.24);
+      const heroOffsetY = compact ? -height * 0.14 : mobile ? -height * 0.11 : -0.22;
+      shadow.current.position.x = mobile ? 0 : 0.12;
       shadow.current.position.y = heroOffsetY - 1.42 * (1 - heroFit) - 1.42 * (heroScale - 1);
     }
   });
@@ -102,15 +103,23 @@ function HeroDetails({ motion, mobile }: Pick<Props, 'motion' | 'mobile'>) {
 
 function Wordmark({ mobile }: { mobile: boolean }) {
   const { camera, viewport, size } = useThree();
-  // Rendered inside the 3D scene behind the glass (z = -1.6) so MeshPhysicalMaterial refracts it cleanly
+  // Positioned across the narrow glass neck/shoulder on desktop so all 5 letters ATMAN remain readable
   const visible = viewport.getCurrentViewport(camera, [0, 0, -1.6], size);
   return (
     <Text
       font="/fonts/montserrat-latin-500-normal.woff"
       characters="ATMN"
-      position={[0, -0.10 + (size.width <= 480 ? visible.height * 0.2 : mobile ? visible.height * 0.05 : 0), -1.6]}
-      fontSize={Math.min(visible.width * (mobile ? 0.255 : 0.27), visible.height * 0.30)}
-      letterSpacing={-0.075}
+      position={[
+        0,
+        mobile ? visible.height * 0.24 : 0.52,
+        -1.6,
+      ]}
+      fontSize={
+        mobile
+          ? Math.min(visible.width * 0.23, visible.height * 0.19)
+          : Math.min(visible.width * 0.22, visible.height * 0.27)
+      }
+      letterSpacing={0.02}
       color="#000000"
       anchorX="center"
       anchorY="middle"
@@ -169,7 +178,7 @@ export default function BottleScene({ motion, mobile, reduced, active, loadNotes
         <directionalLight position={[3.6, 2.4, -2.4]} intensity={0.48} color="#ffffff" />
         <NotesLight motion={motion} reduced={reduced} />
         <HeroDetails motion={motion} mobile={mobile} />
-        <Bottle motion={motion} mobile={mobile} reduced={reduced} loadSplit={loadNotes} />
+        <Bottle motion={motion} mobile={mobile} reduced={reduced} />
         {loadNotes && <HeroNotes motion={motion} mobile={mobile} reduced={reduced} />}
       </Suspense>
     </Canvas>

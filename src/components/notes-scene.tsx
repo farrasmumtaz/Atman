@@ -285,20 +285,20 @@ export function NotesScene({ model, label, ingredients, fallbackArt }: NotesScen
 
   return (
     <figure className="note-viewer">
-      <div className="note-stage" ref={host} role="img" aria-label={`Model 3D bahan ${label}: ${ingredients}`}>
+      <div className="note-stage" ref={host} role="img" aria-label={`3D ingredient model for ${label}: ${ingredients}`}>
         {(!ready || failed) && <BotanicalArt kind={fallbackArt} />}
       </div>
       <figcaption className="sr-only">
-        Model 3D komposisi {label}: {ingredients}.{' '}
-        {failed ? 'Tampilan ilustrasi sebagai pengganti 3D.' : 'Seret atau gunakan tombol kiri dan kanan untuk memutar model.'}
+        3D composition model for {label}: {ingredients}.{' '}
+        {failed ? 'Illustrated view shown as a fallback for 3D.' : 'Drag or use left and right controls to rotate the model.'}
       </figcaption>
       {ready && !failed && (
-        <div className="note-viewer-controls" aria-label={`Kontrol model 3D ${label}`}>
-          <button type="button" onClick={() => { rotationY.current -= Math.PI / 4; resetView.current = true; }} aria-label="Putar model notes ke kiri">←</button>
+        <div className="note-viewer-controls" aria-label={`3D model controls for ${label}`}>
+          <button type="button" onClick={() => { rotationY.current -= Math.PI / 4; resetView.current = true; }} aria-label="Rotate notes model left">←</button>
           <button type="button" onClick={() => { paused.current = !paused.current; setPaused(paused.current); }} aria-pressed={isPaused}>
-            {isPaused ? 'Lanjutkan' : 'Jeda'}
+            {isPaused ? 'Resume' : 'Pause'}
           </button>
-          <button type="button" onClick={() => { rotationY.current += Math.PI / 4; resetView.current = true; }} aria-label="Putar model notes ke kanan">→</button>
+          <button type="button" onClick={() => { rotationY.current += Math.PI / 4; resetView.current = true; }} aria-label="Rotate notes model right">→</button>
         </div>
       )}
     </figure>
