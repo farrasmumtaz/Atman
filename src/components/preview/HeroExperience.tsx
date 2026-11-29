@@ -165,6 +165,16 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
     if (!element || !root || !hero || !story || !notes || !notesController) return;
     let isMeasured = false;
 
+    const prevScrollRestoration = 'scrollRestoration' in window.history ? window.history.scrollRestoration : undefined;
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    const navType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (navType === 'reload' || !window.location.hash) {
+      if (navType === 'reload' && window.location.hash) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+
     const update = () => {
       if (!isMeasured) return;
       const scroll = window.scrollY;
@@ -234,6 +244,7 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
     window.addEventListener('resize', update);
     ScrollTrigger.addEventListener('refresh', update);
     return () => {
+      if (prevScrollRestoration !== undefined) window.history.scrollRestoration = prevScrollRestoration;
       root.style.removeProperty('--notes-bg');
       window.removeEventListener('atman:scroll-ready', onScrollReady);
       window.removeEventListener('scroll', update);
@@ -343,7 +354,7 @@ export function HeroExperience({ fallback }: { fallback: ReactNode }) {
       className="preview-stage"
       data-ready={ready && !failed}
       role="img"
-      aria-label="3D view of the ATMAN perfume bottle and its three fragrance layers"
+      aria-label="Visual konsep 3D botol ATMAN dan eksplorasi tiga karakter aroma"
     >
       {(!ready || failed) && <div className="preview-fallback">{fallback}</div>}
       {!failed && measured && sceneMounted && (

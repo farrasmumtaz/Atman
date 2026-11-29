@@ -160,9 +160,11 @@ export function BottleScene({ name = 'ATMAN', color = '#b8965b' }: { name?: stri
         ctx.font = `500 132px ${font}`; ctx.fillText(name, 512, 415);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(432, 480, 160, 3);
         ctx.fillStyle = '#000';
+        ctx.font = `500 40px ${font}`;
+        ctx.fillText('Signature 01', 512, 575);
         if (showPreviewLabel) {
-          ctx.font = `400 40px ${font}`;
-          ctx.fillText('Concept fragrance', 512, 575);
+          ctx.font = `400 32px ${font}`;
+          ctx.fillText('Visual konsep', 512, 660);
         }
         ctx.font = `500 46px ${font}`; ctx.fillText('ATMAN', 512, 815);
         texture.needsUpdate = true;
@@ -250,14 +252,14 @@ export function BottleScene({ name = 'ATMAN', color = '#b8965b' }: { name?: stri
   }, [name, color]);
 
   return <figure className="bottle-viewer">
-    <div className="bottle-stage" ref={host} role="img" aria-label={`3D concept bottle model for ${name}; illustrative packaging form`}>
+    <div className="bottle-stage" ref={host} role="img" aria-label={`Visual konsep botol 3D ${name}; bukan kemasan final`}>
       {(!ready || failed) && <BottleArt name={name} color={color} className="bottle-fallback" />}
     </div>
-    <figcaption className="sr-only">Concept bottle study. {failed ? 'Illustrated view shown as a fallback for 3D.' : 'Use left and right buttons to rotate the model.'}</figcaption>
-    {ready && !failed && <div className="viewer-controls" aria-label="Bottle model controls">
-      <button type="button" onClick={() => { rotation.current -= Math.PI / 4; }} aria-label="Rotate bottle left">←</button>
-      <button type="button" onClick={() => { paused.current = !paused.current; setPaused(paused.current); }} aria-pressed={isPaused}>{isPaused ? 'Resume animation' : 'Pause animation'}</button>
-      <button type="button" onClick={() => { rotation.current += Math.PI / 4; }} aria-label="Rotate bottle right">→</button>
+    <figcaption className="sr-only">Visual konsep botol 3D. {failed ? 'Tampilan ilustrasi sebagai pengganti 3D.' : 'Gunakan tombol kiri dan kanan untuk memutar model.'}</figcaption>
+    {ready && !failed && <div className="viewer-controls" aria-label="Kontrol model botol">
+      <button type="button" onClick={() => { rotation.current -= Math.PI / 4; }} aria-label="Putar botol ke kiri">←</button>
+      <button type="button" onClick={() => { paused.current = !paused.current; setPaused(paused.current); }} aria-pressed={isPaused}>{isPaused ? 'Lanjutkan animasi' : 'Jeda animasi'}</button>
+      <button type="button" onClick={() => { rotation.current += Math.PI / 4; }} aria-label="Putar botol ke kanan">→</button>
     </div>}
   </figure>;
 }

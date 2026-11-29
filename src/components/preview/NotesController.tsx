@@ -20,37 +20,8 @@ export function NotesController({ children, label, markers }: { children: ReactN
     const targets = Array.from(container.querySelectorAll<HTMLElement>('.preview-notes-target'));
     if (!pin || panels.length !== markers.length) return;
 
-    const historyState = window.history.state ?? {};
-    const entryId = typeof historyState.__atmanEntry === 'string' ? historyState.__atmanEntry : crypto.randomUUID();
-    if (!historyState.__atmanEntry) window.history.replaceState({ ...historyState, __atmanEntry: entryId }, '');
-    const storageKey = `atman-preview-scroll:${entryId}`;
-    let savedScroll: number | null = null;
-    let suppressSave = false;
-    try {
-      const navigation = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-      if ((navigation === 'reload' || navigation === 'back_forward') && location.hash !== '#koleksi') {
-        const saved = sessionStorage.getItem(storageKey);
-        if (saved !== null && Number.isFinite(Number(saved))) savedScroll = Number(saved);
-      }
-    } catch { /* Storage can be unavailable in private contexts. */ }
-    const saveScroll = () => {
-      try {
-        const trigger = triggerRef.current;
-        const story = document.querySelector<HTMLElement>('.preview-story');
-        const storyTrigger = ScrollTrigger.getAll().find(item => item.trigger === story);
-        const inRange = trigger && storyTrigger && window.scrollY >= storyTrigger.start && window.scrollY <= trigger.end;
-        if (suppressSave && !inRange) suppressSave = false;
-        if (inRange && !suppressSave) sessionStorage.setItem(storageKey, String(window.scrollY));
-        else sessionStorage.removeItem(storageKey);
-      } catch { /* Browser restoration remains available without storage. */ }
-    };
-    const clearOnCollection = (event: MouseEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('a[href="#koleksi"]')) return;
-      suppressSave = true;
-      try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
-    };
-    document.addEventListener('click', clearOnCollection, true);
-    window.addEventListener('pagehide', saveScroll);
+    const navType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    const shouldResetTop = navType === 'reload' || !window.location.hash;
 
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
@@ -148,19 +119,16 @@ export function NotesController({ children, label, markers }: { children: ReactN
         ScrollTrigger.refresh();
         requestAnimationFrame(() => {
           if (!alive) return;
-          if (savedScroll !== null) {
+          if (shouldResetTop) {
             const lenis = previewScroll.current;
             lenis?.stop(); lenis?.start();
-            if (lenis) { lenis.resize(); lenis.scrollTo(savedScroll, { immediate: true, force: true }); }
-            else window.scrollTo({ top: savedScroll, behavior: 'instant' });
+            if (lenis) { lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); }
+            else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
           }
           measured = true;
           ScrollTrigger.update();
           trigger.update();
           show(trigger.progress);
-          try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
-          window.addEventListener('scroll', saveScroll, { passive: true });
-          saveScroll();
           window.dispatchEvent(new Event('atman:scroll-ready'));
         });
       });
@@ -172,7 +140,6 @@ export function NotesController({ children, label, markers }: { children: ReactN
       return () => {
         alive = false;
         window.removeEventListener('atman:story-ready', measure);
-        window.removeEventListener('scroll', saveScroll);
         triggerRef.current = null;
         animation?.kill();
         trigger.kill();
@@ -186,11 +153,12 @@ export function NotesController({ children, label, markers }: { children: ReactN
     let alive = true;
     void document.fonts.ready.then(() => {
       if (alive && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (shouldResetTop) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         ScrollTrigger.refresh();
         window.dispatchEvent(new Event('atman:scroll-ready'));
       }
     });
-    return () => { alive = false; window.removeEventListener('pagehide', saveScroll); document.removeEventListener('click', clearOnCollection, true); media.revert(); };
+    return () => { alive = false; media.revert(); };
   }, [markers]);
 
   return <div className="preview-notes-controller" ref={root}>
@@ -198,9 +166,9 @@ export function NotesController({ children, label, markers }: { children: ReactN
     <div className="preview-notes-pin">
       {label && <p className="preview-notes-pin-label">{label}</p>}
       {children}
-      <nav className="preview-notes-indicators" aria-label="Select scent note phase">
+      <nav className="preview-notes-indicators" aria-label="Pilih tahap karakter aroma">
         {markers.map((marker, index) => <a key={marker} href={`#notes-phase-${index + 1}`}
-          aria-label={`View ${marker}`} onClick={event => {
+          aria-label={`Lihat ${marker}`} onClick={event => {
             event.preventDefault();
             event.stopPropagation();
             const trigger = triggerRef.current;
@@ -211,7 +179,7 @@ export function NotesController({ children, label, markers }: { children: ReactN
               lenis.stop(); lenis.start(); lenis.resize();
               lenis.scrollTo(target, { duration: .7, lerp: 0, force: true });
             } else window.scrollTo({ top: target, behavior: 'smooth' });
-          }} />)}
+          }}><span>{String(index + 1).padStart(2, '0')}</span></a>)}
       </nav>
     </div>
   </div>;

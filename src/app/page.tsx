@@ -6,17 +6,16 @@ import { NotesController } from '@/components/preview/NotesController';
 import { SignatureStory } from '@/components/preview/SignatureStory';
 import {
   aboutCopy,
-  brandConstants,
   collectionCopy,
   footerCopy,
   heroCopy,
+  navCopy,
   notesCopy,
 } from '@/content/copy';
-import { products, signature } from '@/content/products';
+import { signature } from '@/content/products';
 import {
-  buildWhatsAppDiscoveryUrl,
-  buildWhatsAppSampleUrl,
-  buildWhatsAppUrl,
+  contactWhatsappUrl,
+  instagramUrl,
   showPreviewLabel,
 } from '@/lib/site-config';
 import './preview.css';
@@ -38,11 +37,13 @@ function BottleFallback() {
 
 export default function Home() {
   return <>
-    <a className="skip-link" href="#main">Skip to content</a>
+    <a className="skip-link" href="#main">Lewati ke konten</a>
     <header className="preview-header">
-      <Link href="/" className="preview-brand" aria-label="ATMAN Home">{heroCopy.brand}</Link>
+      <Link href="/" className="preview-brand" aria-label="Beranda ATMAN">{heroCopy.brand}</Link>
       {showPreviewLabel && <span className="preview-badge">{notesCopy.label}</span>}
-      <nav aria-label="Primary navigation"><a href="#koleksi">{collectionCopy.heading} <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="Navigasi utama">
+        <a href={navCopy.primaryHref}>{navCopy.primaryLabel} <span aria-hidden="true">↗</span></a>
+      </nav>
     </header>
     <main id="main">
       <div className="preview-root">
@@ -51,7 +52,7 @@ export default function Home() {
           <div className="preview-warm-glow" aria-hidden="true" />
           <div className="preview-grain" aria-hidden="true" />
           <div className="preview-intro">
-            <p>{heroCopy.left}</p>
+            <p>{heroCopy.leftLines[0]}<br />{heroCopy.leftLines[1]}</p>
             <p>{heroCopy.right}</p>
           </div>
           <h1 id="preview-title" className="preview-title">{heroCopy.brand}</h1>
@@ -59,21 +60,21 @@ export default function Home() {
           <div className="preview-bottom">
             <div className="preview-bottom-copy">
               <p className="preview-hero-headline">{heroCopy.headline}</p>
-              <p className="preview-hero-specs">{signature.size} · {signature.priceLabel}</p>
-              <ul className="preview-hero-chips" aria-label="Key scent notes">
-                {heroCopy.chips.map((chip) => <li key={chip}>{chip}</li>)}
-              </ul>
               <p className="preview-hero-sub">
-                {heroCopy.bottom}
+                {heroCopy.description}
                 {showPreviewLabel ? <><br /><span>{notesCopy.label}</span></> : null}
               </p>
+              <ul className="preview-hero-chips" aria-label="Karakter aroma utama">
+                {heroCopy.chips.map((chip) => <li key={chip}>{chip}</li>)}
+              </ul>
+              <p className="preview-hero-status">{heroCopy.status}</p>
             </div>
             <div className="preview-bottom-actions">
               <div className="preview-scroll-cue" aria-hidden="true">
                 <span className="preview-scroll-line" />
                 <span>{heroCopy.scrollCue}</span>
               </div>
-              <a href="#koleksi" className="preview-cta">{heroCopy.cta} <span aria-hidden="true">↗</span></a>
+              <a href={navCopy.primaryHref} className="preview-cta">{heroCopy.cta} <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </section>
@@ -81,11 +82,18 @@ export default function Home() {
           <div className="preview-story-copy">
             <p className="preview-story-label">{showPreviewLabel ? notesCopy.label : aboutCopy.label}</p>
             <h2 id="story-title" className="preview-story-heading">{aboutCopy.heading}</h2>
-            {aboutCopy.lines.map((line) => <p className="preview-story-line" key={line}>{line}</p>)}
-            <p className="preview-story-meta">
-              <span>{brandConstants.city}</span>
-              <span>{aboutCopy.metaBadge}</span>
-            </p>
+            {aboutCopy.lines.map((line, index) => (
+              <p
+                className={
+                  index === aboutCopy.lines.length - 1
+                    ? 'preview-story-line preview-story-line--emphasis'
+                    : 'preview-story-line'
+                }
+                key={line}
+              >
+                {line}
+              </p>
+            ))}
           </div>
           <CraftCard
             image={aboutCopy.craftVisual.image}
@@ -97,6 +105,7 @@ export default function Home() {
           <div className="preview-notes-heading">
             {showPreviewLabel && <p>{notesCopy.label}</p>}
             <h2 id="notes-title">{notesCopy.title}</h2>
+            <p className="preview-notes-subtitle">{notesCopy.subtitle}</p>
           </div>
           <NotesController label={showPreviewLabel ? notesCopy.label : ''} markers={notesCopy.panels.map((note) => note.marker)}>
             {notesCopy.panels.map((note) => (
@@ -104,11 +113,8 @@ export default function Home() {
                 <div className="preview-note-copy">
                   <span className="preview-note-numeral" aria-hidden="true">{note.numeral}</span>
                   <p className="preview-note-marker">{note.marker}</p>
-                  <p className="preview-note-time">{note.timeRange}</p>
                   <h3>{note.title}</h3>
-                  <ul className="preview-note-ingredients" aria-label={`Notes for ${note.title}`}>
-                    {note.ingredients.map((item) => <li key={item}>{item}</li>)}
-                  </ul>
+                  <p className="preview-note-tags">{note.tags}</p>
                   <p>{note.description}</p>
                 </div>
                 <svg className="preview-note-art" viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
@@ -119,96 +125,72 @@ export default function Home() {
           </NotesController>
         </section>
       </div>
-      <section id="koleksi" className="preview-collection" aria-labelledby="collection-title">
+      <section id="aroma-pertama" className="preview-collection" aria-labelledby="collection-title">
         <div className="preview-collection-heading">
           {showPreviewLabel && <p>{notesCopy.label}</p>}
           <h2 id="collection-title">{collectionCopy.heading}</h2>
         </div>
-        <div className="preview-collection-grid">
-          {products.map((item, index) => (
-            <article className="preview-collection-card" key={item.slug}>
-              <div className="preview-collection-art" style={{ backgroundColor: item.surface }} aria-hidden="true">
-                <Image
-                  src={item.image}
-                  alt=""
-                  width={280}
-                  height={500}
-                  sizes="(max-width: 767px) 80vw, 28vw"
-                  loading="lazy"
-                />
-              </div>
-              <div className="preview-collection-meta">
-                <span>{String(index + 1).padStart(2, '0')} / 03</span>
-                <span>{item.badge}</span>
-              </div>
-              <h3>{item.name}</h3>
-              <p className="preview-collection-moment">{item.moment}</p>
-              <p className="preview-collection-pricing">
-                <span>{item.size}</span> · <strong>{item.priceLabel}</strong>
-              </p>
+        <article className="preview-collection-feature">
+          <figure className="preview-collection-visual">
+            <div className="preview-collection-art" style={{ backgroundColor: signature.surface }}>
+              <Image
+                src={signature.image}
+                alt={`Visual konsep botol ${signature.name} ${signature.subtitle}`}
+                width={280}
+                height={500}
+                sizes="(max-width: 767px) 84vw, 38vw"
+                loading="lazy"
+              />
+            </div>
+            <figcaption className="preview-concept-tag">{collectionCopy.conceptCaption}</figcaption>
+          </figure>
+          <div className="preview-collection-details">
+            <p className="preview-collection-subtitle">{signature.subtitle}</p>
+            <h3>{signature.name}</h3>
+            <p className="preview-collection-desc">{signature.description}</p>
+            <p className="preview-collection-status">{signature.developmentStatus}</p>
+            {contactWhatsappUrl ? (
               <div className="preview-collection-actions">
                 <a
-                  href={buildWhatsAppUrl(item.name, item.size, item.priceLabel)}
+                  href={contactWhatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="preview-wa-cta"
                 >
-                  {collectionCopy.primaryCta} <span aria-hidden="true">↗</span>
+                  {collectionCopy.contactCta} <span aria-hidden="true">↗</span>
                 </a>
-                <a
-                  href={buildWhatsAppSampleUrl(item.name, brandConstants.sampleSize, item.samplePriceLabel)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="preview-sample-cta"
-                >
-                  {collectionCopy.sampleCta}
-                </a>
-                <Link href={`/products/${item.slug}`} className="preview-collection-link">{collectionCopy.detailCta} <span aria-hidden="true">↗</span></Link>
               </div>
-            </article>
-          ))}
-        </div>
-        <aside className="preview-discovery-set" aria-label={collectionCopy.discoverySet.title}>
-          <div className="preview-discovery-copy">
-            <h3>{collectionCopy.discoverySet.title}</h3>
-            <p>{collectionCopy.discoverySet.description}</p>
+            ) : null}
           </div>
-          <div className="preview-discovery-action">
-            <span className="preview-discovery-price">{collectionCopy.discoverySet.priceLabel}</span>
-            <a
-              href={buildWhatsAppDiscoveryUrl(collectionCopy.discoverySet.title, collectionCopy.discoverySet.priceLabel)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="preview-wa-cta"
-            >
-              {collectionCopy.discoverySet.cta} <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </aside>
+        </article>
       </section>
     </main>
     <footer className="preview-footer">
       <div className="preview-footer-left">
         <span className="preview-footer-brand">{footerCopy.brand}</span>
-        <p className="preview-footer-meta">{footerCopy.craftNote} · {footerCopy.city}</p>
+        <p className="preview-footer-meta">{footerCopy.tagline}</p>
         {showPreviewLabel && <span className="preview-footer-flag">{notesCopy.label}</span>}
       </div>
-      <nav className="preview-footer-links" aria-label="Official ATMAN channels">
-        <a
-          href={buildWhatsAppUrl(signature.name, signature.size, signature.priceLabel)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {footerCopy.whatsappLabel} <span aria-hidden="true">↗</span>
-        </a>
-        <a
-          href={brandConstants.instagramUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {footerCopy.instagramLabel} <span aria-hidden="true">↗</span>
-        </a>
-        <a href="#koleksi">{footerCopy.backToCollectionLabel} <span aria-hidden="true">↑</span></a>
+      <nav className="preview-footer-links" aria-label="Navigasi footer">
+        {contactWhatsappUrl ? (
+          <a
+            href={contactWhatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {footerCopy.contactLabel} <span aria-hidden="true">↗</span>
+          </a>
+        ) : null}
+        {instagramUrl ? (
+          <a
+            href={instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {footerCopy.instagramLabel} <span aria-hidden="true">↗</span>
+          </a>
+        ) : null}
+        <a href={navCopy.primaryHref}>{footerCopy.backToProductLabel} <span aria-hidden="true">↑</span></a>
       </nav>
     </footer>
   </>;

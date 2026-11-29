@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { aboutCopy, brandConstants, collectionCopy, footerCopy, heroCopy, notesCopy } from '../src/content/copy.ts';
-import { findProduct, products, signature } from '../src/content/products.ts';
-import { buildWhatsAppDiscoveryUrl, buildWhatsAppSampleUrl, buildWhatsAppUrl } from '../src/lib/site-config.ts';
+import { aboutCopy, collectionCopy, footerCopy, heroCopy, navCopy, notesCopy } from '../src/content/copy.ts';
+import { archivedVisualAssets, findProduct, products, signature } from '../src/content/products.ts';
+import { contactWhatsappUrl, instagramUrl, whatsappNumber } from '../src/lib/site-config.ts';
 
 function readGlbJson(relativePath: string) {
   const fullPath = resolve(process.cwd(), relativePath);
@@ -17,53 +17,7 @@ function readGlbJson(relativePath: string) {
   return JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8'));
 }
 
-test('ATMAN note layers match requested ingredients and point to valid GLB assets', () => {
-  const atman = findProduct('atman');
-  assert.ok(atman);
-  assert.equal(atman, signature);
-  assert.match(atman.mood, /Citrus woody/i);
-
-  const expected = [
-    {
-      layer: 'Top notes',
-      modelPath: '/models/note-top.glb',
-      file: 'public/models/note-top.glb',
-      ingredients: ['Bergamot', 'Lemon', 'Mint', 'Pink pepper'],
-      nodes: ['HeroBergamot', 'HeroBergamotSliceFlesh'],
-    },
-    {
-      layer: 'Middle notes',
-      modelPath: '/models/note-heart.glb',
-      file: 'public/models/note-heart.glb',
-      ingredients: ['Ginger', 'Nutmeg', 'Jasmine', 'Dry cedar'],
-      nodes: ['HeroGingerBody', 'HeroNutmegSeed', 'HeroJasmineCenter'],
-    },
-    {
-      layer: 'Base notes',
-      modelPath: '/models/note-base.glb',
-      file: 'public/models/note-base.glb',
-      ingredients: ['Sandalwood', 'Cedar', 'Amber', 'Labdanum', 'Vetiver'],
-      nodes: ['HeroAmberCrystal', 'HeroCedarWood'],
-    },
-  ];
-
-  assert.equal(atman.notes.length, expected.length);
-  expected.forEach((spec, idx) => {
-    const note = atman.notes[idx];
-    assert.equal(note.layer, spec.layer);
-    assert.equal(note.model, spec.modelPath);
-    for (const ingredient of spec.ingredients) {
-      assert.match(note.ingredients, new RegExp(ingredient, 'i'));
-    }
-    const gltf = readGlbJson(spec.file);
-    const nodeNames = new Set((gltf.nodes ?? []).map((node: { name?: string }) => node.name));
-    for (const expectedNode of spec.nodes) {
-      assert.ok(nodeNames.has(expectedNode), `${spec.file} missing node ${expectedNode}`);
-    }
-  });
-});
-
-test('ATMAN bottle GLB has exact 5 named nodes and total 3D models stay under 6 MB', () => {
+test('GLB bottle and note assets remain intact on disk under 6 MB', () => {
   const gltf = readGlbJson('public/models/atman-bottle.glb');
   const nodeNames = (gltf.nodes ?? []).map((node: { name?: string }) => node.name).filter(Boolean).sort();
   assert.deepEqual(nodeNames, ['Cap', 'Collar', 'Glass', 'Label', 'Liquid']);
@@ -76,62 +30,70 @@ test('ATMAN bottle GLB has exact 5 named nodes and total 3D models stay under 6 
   const hdriHeader = readFileSync(resolve(process.cwd(), 'public/env/studio-softbox.hdr')).subarray(0, 10).toString('ascii');
   assert.equal(hdriHeader, '#?RADIANCE');
   assert.ok(statSync(resolve(process.cwd(), 'public/draco/draco_decoder.wasm')).size > 0);
+  for (const asset of archivedVisualAssets) {
+    assert.ok(statSync(resolve(process.cwd(), 'public', asset.replace(/^\//, ''))).size > 0);
+  }
 });
 
-test('Copy and product source align with English luxury copy, Bandung, Signature edition, and dash-free strings', () => {
-  const dashPattern = /[-–—]/;
+test('Copy matches Indonesian Signature 01 development positioning without unverified claims or prices', () => {
+  const forbiddenClaims = /Rp\s?\d+|50\s?ml|2\s?ml|Unisex|Bandung|Jakarta|14\s+percobaan|Sanskerta|diracik sendiri|Composed in house|Top notes|Middle notes|Base notes|15\s?min|3\s?hrs|8\s?hrs|6281234567890|atman\.perfumery/i;
 
-  assert.equal(heroCopy.headline, 'A quiet presence.');
-  assert.equal(brandConstants.city, 'Bandung');
-  assert.doesNotMatch(heroCopy.bottom, /14|Jakarta/i);
-  [heroCopy.headline, heroCopy.left, heroCopy.right, heroCopy.bottom, heroCopy.cta, heroCopy.scrollCue].forEach((text) => {
-    assert.doesNotMatch(text, dashPattern);
-  });
-  heroCopy.chips.forEach((chip) => assert.doesNotMatch(chip, dashPattern));
+  assert.equal(navCopy.primaryLabel, 'Aroma Pertama');
+  assert.equal(navCopy.primaryHref, '#aroma-pertama');
 
-  assert.equal(aboutCopy.heading, 'About ATMAN');
-  assert.equal(aboutCopy.lines.length, 3);
-  aboutCopy.lines.forEach((line) => assert.doesNotMatch(line, /14|[-–—]/));
-  assert.equal(aboutCopy.metaBadge, 'Signature Edition');
-  assert.equal(aboutCopy.craftVisual.image, undefined);
-  assert.doesNotMatch(aboutCopy.craftVisual.caption, dashPattern);
+  assert.deepEqual(heroCopy.leftLines, [
+    'Wewangian untuk keseharian.',
+    'Berawal dari kesegaran yang sederhana.',
+  ]);
+  assert.equal(heroCopy.right, 'Signature 01 · Konsep aroma');
+  assert.equal(heroCopy.headline, 'Segar, dengan caramu sendiri.');
+  assert.deepEqual(heroCopy.chips, ['Fresh', 'Clean', 'Soft woody']);
+  assert.equal(heroCopy.status, 'Aroma pertama sedang dikembangkan');
+  assert.equal(heroCopy.cta, 'Kenali Aroma Pertama');
 
-  assert.equal(notesCopy.title, 'Three layers.');
-  assert.equal(notesCopy.panels.length, 3);
-  assert.equal(notesCopy.panels[0].title, 'Freshly peeled citrus zest.');
-  assert.equal(notesCopy.panels[1].title, 'Warmth settles in.');
-  assert.equal(notesCopy.panels[2].title, 'What lingers on your collar.');
-  notesCopy.panels.forEach((panel) => {
-    assert.ok(panel.ingredients.length >= 4);
-    assert.doesNotMatch(panel.marker, dashPattern);
-    assert.doesNotMatch(panel.timeRange, dashPattern);
-    assert.doesNotMatch(panel.title, dashPattern);
-    assert.doesNotMatch(panel.description, dashPattern);
-  });
+  assert.equal(aboutCopy.label, 'Tentang ATMAN');
+  assert.equal(aboutCopy.lines.length, 4);
+  assert.equal(aboutCopy.lines[0], 'Berawal dari parfum yang ingin kami pakai setiap hari.');
+  assert.equal(aboutCopy.lines[3], 'Dari rutinitas kecil, menjadi sesuatu yang personal.');
 
-  assert.deepEqual(products.map((p) => p.slug), ['atman', 'fajar', 'teduh']);
-  assert.notEqual(products[0].liquid.color.toLowerCase(), products[2].liquid.color.toLowerCase());
-  products.forEach((product) => {
-    assert.doesNotMatch(product.badge, dashPattern);
-    assert.doesNotMatch(product.moment, dashPattern);
-    assert.doesNotMatch(product.description, dashPattern);
-    assert.doesNotMatch(product.story, dashPattern);
-  });
+  assert.equal(notesCopy.title, 'Kenali karakternya.');
+  assert.equal(notesCopy.subtitle, 'Tiga karakter yang menjadi arah pengembangan aroma pertama ATMAN.');
+  assert.deepEqual(notesCopy.panels.map((p) => p.title), ['Segar.', 'Bersih.', 'Lembut.']);
+  assert.deepEqual(notesCopy.panels.map((p) => p.marker), ['01 / Kesegaran', '02 / Karakter', '03 / Kesan']);
 
-  assert.equal(collectionCopy.heading, 'Collection');
-  assert.equal(collectionCopy.discoverySet.title, 'Discovery Set 3 × 2 ml');
-  assert.equal(footerCopy.craftNote, 'Composed in house');
-  assert.doesNotMatch(collectionCopy.discoverySet.description, dashPattern);
+  assert.equal(collectionCopy.heading, 'Aroma pertama kami.');
+  assert.equal(footerCopy.brand, 'ATMAN');
+  assert.equal(footerCopy.tagline, 'Segar, dengan caramu sendiri.');
+
+  const allText = [
+    ...heroCopy.leftLines,
+    heroCopy.right,
+    heroCopy.headline,
+    heroCopy.description,
+    ...heroCopy.chips,
+    heroCopy.status,
+    heroCopy.cta,
+    aboutCopy.label,
+    ...aboutCopy.lines,
+    notesCopy.title,
+    notesCopy.subtitle,
+    ...notesCopy.panels.flatMap((p) => [p.marker, p.title, p.tags, p.description]),
+    collectionCopy.heading,
+    footerCopy.tagline,
+    signature.subtitle,
+    signature.description,
+    signature.developmentStatus,
+  ].join(' | ');
+
+  assert.doesNotMatch(allText, forbiddenClaims);
 });
 
-test('WhatsApp order, sample, and discovery builders create prefilled wa.me links', () => {
-  const url = buildWhatsAppUrl('ATMAN', '50 ml', 'Rp225.000');
-  assert.match(url, /^https:\/\/wa\.me\/\d+\?text=/);
-  assert.match(decodeURIComponent(url), /order ATMAN \(50 ml · Rp225\.000\)/);
-
-  const sampleUrl = buildWhatsAppSampleUrl('Fajar');
-  assert.match(decodeURIComponent(sampleUrl), /Fajar sample \(2 ml/);
-
-  const discoveryUrl = buildWhatsAppDiscoveryUrl('Discovery Set 3 × 2 ml', 'Rp95.000');
-  assert.match(decodeURIComponent(discoveryUrl), /Discovery Set 3 × 2 ml \(Rp95\.000\)/);
+test('Only primary product ATMAN is active and unconfigured placeholder contacts remain hidden', () => {
+  assert.deepEqual(products.map((p) => p.slug), ['atman']);
+  assert.equal(findProduct('atman'), signature);
+  assert.equal(findProduct('fajar'), undefined);
+  assert.equal(findProduct('teduh'), undefined);
+  assert.equal(whatsappNumber, null);
+  assert.equal(contactWhatsappUrl, null);
+  assert.equal(instagramUrl, null);
 });

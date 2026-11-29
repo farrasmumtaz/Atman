@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const InteractiveBottle = dynamic(() => import('./bottle-scene').then((module) => module.BottleScene), {
   ssr: false,
-  loading: () => <p role="status" className="product-visual-loading">Preparing 3D view…</p>,
+  loading: () => <p role="status" className="product-visual-loading">Menyiapkan visual konsep 3D…</p>,
 });
 
 export function ProductVisual({ image, name, color }: { image: string; name: string; color: string }) {
@@ -25,10 +25,10 @@ export function ProductVisual({ image, name, color }: { image: string; name: str
   return <div className="product-visual">
     {interactive ? <>
       <InteractiveBottle name={name} color={color} />
-      <button ref={closeButton} type="button" className="text-link product-visual-close" onClick={() => setInteractive(false)}>← Back to image</button>
+      <button ref={closeButton} type="button" className="text-link product-visual-close" onClick={() => setInteractive(false)}>← Kembali ke gambar</button>
     </> : <figure>
-      <Image src={image} width={1200} height={1000} alt={`Illustrative concept bottle render for ${name}, not final product photography or packaging`} sizes="(max-width: 600px) 100vw, 50vw" preload />
-      <figcaption><span>Concept render · Not final packaging</span><button ref={openButton} type="button" className="text-link" onClick={() => setInteractive(true)}>Explore 3D bottle <span aria-hidden="true">↗</span></button></figcaption>
+      <Image src={image} width={1200} height={1000} alt={`Visual konsep botol ${name}, bukan kemasan final`} sizes="(max-width: 600px) 100vw, 50vw" preload />
+      <figcaption><span>Visual konsep</span><button ref={openButton} type="button" className="text-link" onClick={() => setInteractive(true)}>Lihat botol 3D <span aria-hidden="true">↗</span></button></figcaption>
     </figure>}
   </div>;
 }

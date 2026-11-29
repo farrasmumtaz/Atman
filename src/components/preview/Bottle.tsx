@@ -93,7 +93,7 @@ function useLabelTexture(flipY: boolean) {
       if (showPreviewLabel) {
         context.fillStyle = 'rgba(0, 0, 0, 0.56)';
         context.font = `400 32px ${font}`;
-        context.fillText('Preview · Concept', 512, 742);
+        context.fillText('Visual konsep', 512, 742);
       }
       texture.needsUpdate = true;
     };
